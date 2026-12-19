@@ -60,7 +60,7 @@ export async function BannerHalaman({
           <path d="M0 40 C 250 10, 450 70, 700 35 S 1050 0, 1200 30 L1200 60 L0 60 Z" fill="#f2b51f" />
           <path d="M0 50 C 300 25, 500 75, 760 45 S 1080 20, 1200 45 L1200 60 L0 60 Z" fill="#102c49" />
         </svg>
-        <div className="relative flex flex-wrap items-center gap-x-6 gap-y-4 px-5 pt-4 pb-9 md:px-8">
+        <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3 px-4 pt-4 pb-9 sm:gap-y-4 sm:px-5 md:px-8">
           <span className={`hidden size-16 flex-none place-items-center rounded-full bg-linear-to-br shadow-inner sm:grid ${ikon ? `text-white ${petak ?? "from-[#3b82f6] to-[#1d4ed8]"}` : "from-[#fde68a] to-[#86efac] text-[#15803d]"}`}>
             {ikon ?? createElement(ikonPeran, { className: "size-9", "aria-hidden": true })}
           </span>
@@ -68,15 +68,16 @@ export async function BannerHalaman({
             {label && <p className="mb-1 text-[13px] font-bold text-navy-7">{label}</p>}
             <h1 className={`flex flex-wrap items-center gap-x-3 gap-y-1 font-extrabold leading-tight tracking-tight text-judul ${panjang ? "text-[clamp(20px,2.4vw,28px)]" : "text-[clamp(24px,3vw,34px)]"}`}>{judul}</h1>
             <p className={`font-extrabold leading-tight text-judul ${panjang ? "mt-1 text-[clamp(16px,1.8vw,20px)]" : "text-[clamp(17px,2vw,24px)]"}`}>{nama}</p>
-            <p className="mt-1 text-[13px] font-semibold italic text-[#3d4f63]">Kebijakan Strategis Kecepatan dan Ketepatan · Kabupaten Gorontalo Utara</p>
+            {/* Di ponsel disembunyikan supaya banner tidak memakan layar. */}
+            <p className="mt-1 hidden text-[13px] font-semibold italic text-[#3d4f63] sm:block">Kebijakan Strategis Kecepatan dan Ketepatan · Kabupaten Gorontalo Utara</p>
           </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-white/80 bg-white/85 px-4 py-2.5 shadow-md backdrop-blur">
-            <span className="grid size-12 flex-none place-items-center rounded-xl bg-linear-to-br from-[#3b82f6] to-[#1d4ed8] text-white">
-              <CalendarDays className="size-7" aria-hidden="true" />
+          <div className="flex items-center gap-3 rounded-2xl border border-white/80 bg-white/85 px-3 py-2 shadow-md backdrop-blur sm:px-4 sm:py-2.5">
+            <span className="grid size-10 flex-none place-items-center rounded-xl bg-linear-to-br from-[#3b82f6] to-[#1d4ed8] text-white sm:size-12">
+              <CalendarDays className="size-6 sm:size-7" aria-hidden="true" />
             </span>
             <span>
               <span className="block text-[13px] font-semibold text-redup">Periode Tahun Kerja</span>
-              <b className={`block font-extrabold leading-none text-judul ${periode ? "text-[28px]" : "py-1 text-lg"}`}>{periode?.tahun ?? "Belum dimulai"}</b>
+              <b className={`block font-extrabold leading-none text-judul ${periode ? "text-[24px] sm:text-[28px]" : "py-1 text-lg"}`}>{periode?.tahun ?? "Belum dimulai"}</b>
               {(info ?? periode?.katalog_nama) && <span className="mt-0.5 block text-[13px] text-[#3d4f63]">{info ?? periode?.katalog_nama}</span>}
             </span>
           </div>

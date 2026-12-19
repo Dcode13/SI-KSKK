@@ -1,44 +1,18 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { ClipboardCheck } from "lucide-react";
 import { IKON_MENU } from "./ikon-menu";
-import type { ItemMenu } from "./menu";
+import { menuAktif, useAngkaMenuAktif, type MenuRingkas } from "./kerangka-aplikasi";
 
-type Angka = Partial<Record<string, number>>;
-
-/**
- * Angka merah per menu. Layout tidak dimuat ulang saat pindah halaman, jadi angkanya diambil lagi
- * setiap pindah halaman. Peran tanpa menu berangka tidak mengambil apa pun.
- */
-function useAngkaMenu(awal: Angka, jalur: string): Angka {
-  const kunci = JSON.stringify(awal);
-  const [ambil, setAmbil] = useState<{ kunci: string; angka: Angka } | null>(null);
-  useEffect(() => {
-    if (kunci === "{}") return;
-    const batal = new AbortController();
-    fetch("/api/angka-menu", { signal: batal.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((angka: Angka | null) => angka && setAmbil({ kunci, angka }))
-      .catch(() => {}); // jaringan putus: angka terakhir tetap dipakai
-    return () => batal.abort();
-  }, [kunci, jalur]);
-  return ambil?.kunci === kunci ? ambil.angka : awal;
-}
-
-/** Menu samping: menu aktif berlatar kuning (desain pengguna 19 Des 2026). */
-export function MenuNavigasi({ menu, angkaAwal }: { menu: ItemMenu[]; angkaAwal: Angka }) {
+/** Menu samping (juga isi laci menu di ponsel): menu aktif berlatar kuning (desain pengguna 19 Des 2026). */
+export function MenuNavigasi({ menu }: { menu: MenuRingkas[] }) {
   const jalur = usePathname();
-  const semuaAngka = useAngkaMenu(angkaAwal, jalur);
-  // Menu aktif = href terpanjang yang menjadi awalan jalur sekarang (supaya /master/katalog tidak menyalakan /master).
-  const aktif = menu
-    .filter((m) => (jalur === m.href || jalur.startsWith(`${m.href}/`)))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const semuaAngka = useAngkaMenuAktif();
+  const aktif = menuAktif(menu, jalur)?.href;
   return (
-    <nav aria-label="Menu" className="order-3 flex w-full gap-1 overflow-x-auto md:order-none md:flex-col">
+    <nav aria-label="Menu" className="flex flex-col gap-1">
       {menu.map((m) => {
         const Ikon = IKON_MENU[m.href] ?? ClipboardCheck;
         const nyala = m.href === aktif;
@@ -46,9 +20,9 @@ export function MenuNavigasi({ menu, angkaAwal }: { menu: ItemMenu[]; angkaAwal:
         return (
           <Link
             key={m.label}
-            href={m.href as Route}
+            href={m.href}
             aria-current={nyala ? "page" : undefined}
-            className={`flex flex-none items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold md:flex-auto ${
+            className={`flex min-h-12 items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] font-bold md:min-h-0 md:text-sm ${
               nyala ? "bg-linear-to-r from-[#fcd34d] to-[#f5b400] text-navy shadow-md" : "text-white hover:bg-[#1b3a59]"
             }`}
           >

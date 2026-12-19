@@ -45,16 +45,18 @@ export default async function Beranda() {
   const { opdIds } = cakupanAktif(u);
   // Pemberitahuan peran OPD: masalah tetap diingatkan sampai selesai, walau sudah dibaca.
   const peranOpd = opdIds.length > 0 && (PERAN_BACA_CATATAN as readonly string[]).includes(u.peranAktif);
-  // Grafik penilaian hanya memuat OPD pengguna sendiri: halamanRencanaAksi mengambil OPD dari sesinya.
-  const [catatan, rencana, peringkat] = peranOpd
-    ? await Promise.all([dataCatatanOpd(u, hariIniWita()), halamanRencanaAksi(), dataPeringkatSendiri(u, hariIniWita())])
-    : [null, null, null];
+  const hariIni = hariIniWita();
+  // Semua data diambil serentak. Grafik penilaian hanya memuat OPD pengguna sendiri: halamanRencanaAksi
+  // mengambil OPD dari sesinya. Peran Tim yang berhak atas rekap melihat grafik semua OPD.
+  const [[catatan, rencana, peringkat], rekap, angka] = await Promise.all([
+    peranOpd ? Promise.all([dataCatatanOpd(u, hariIni), halamanRencanaAksi(), dataPeringkatSendiri(u, hariIni)]) : ([null, null, null] as const),
+    (PERAN_REKAP as readonly string[]).includes(u.peranAktif) ? dataRekapNilai(u, hariIni) : null,
+    peranOpd ? null : angkaMenu(u),
+  ]);
   const terbuka = catatan?.periode ? catatan.masalah.filter((m) => m.status !== "selesai").length : 0;
   const baru = catatan?.periode ? [...catatan.masalah, ...catatan.rekomendasi].filter((x) => x.tanda).length : 0;
   const kabar = [terbuka && `${terbuka} masalah yang belum selesai`, baru && `${baru} catatan yang belum dibaca`].filter(Boolean).join(" dan ");
-  // Peran Tim yang berhak atas rekap melihat grafik semua OPD.
-  const rekap = (PERAN_REKAP as readonly string[]).includes(u.peranAktif) ? await dataRekapNilai(u, hariIniWita()) : null;
-  const menunggu = peranOpd ? 0 : ((await angkaMenu(u))["/rekomendasi"] ?? 0);
+  const menunggu = angka?.["/rekomendasi"] ?? 0;
   const siap = MENU[u.peranAktif].filter((m) => m.uji);
 
   return (

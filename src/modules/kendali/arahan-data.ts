@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { PenggunaSesi } from "@/core/auth/peran";
 import { db } from "@/core/db";
 import { selisihHari } from "@/core/lib/tanggal";
@@ -24,11 +25,14 @@ export async function arahanRekomendasi(rekomendasiId: string, hariIni: string):
   return (await repo.dariRekomendasi(db(), rekomendasiId)).map((a) => ({ id: a.id, penerima: namaPenerima(a), judul: a.judul, tenggat: a.tenggat, status: a.status, lewatTenggat: lewat(a, hariIni) }));
 }
 
-/** Untuk angka menu dan pemberitahuan: yang harus dikerjakan penerima, atau laporan yang menunggu Sekda. */
-export async function ringkasArahan(u: PenggunaSesi) {
+/**
+ * Untuk angka menu dan pemberitahuan: yang harus dikerjakan penerima, atau laporan yang menunggu Sekda.
+ * Menu samping dan banner arahan memakainya dalam permintaan yang sama, jadi disimpan per render.
+ */
+export const ringkasArahan = cache(async (u: PenggunaSesi) => {
   const c = cakupanArahan(u);
   return { ketua: c.jenis === "ketua", ...(await repo.hitungPerlu(db(), c)) };
-}
+});
 
 export async function dataArahan(u: PenggunaSesi, diminta: { buka: string | null; baru: boolean; rekomendasi: string | null }, hariIni: string) {
   const c = cakupanArahan(u);

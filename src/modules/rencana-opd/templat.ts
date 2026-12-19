@@ -7,7 +7,8 @@
 //   baris 3  judul kolom (Jenis | Kode | Langkah / tahapan | Variabel | Sumber bukti | Batas / rencana tanggal | Target ketepatan | Status | ID sistem)
 //   baris INSTRUMEN (terisi aplikasi, tidak dibaca kecuali ID-nya), diikuti baris rincian tahapan (kolom Jenis boleh kosong)
 //   baris penanda "KEGIATAN KHUSUS OPD", diikuti baris kegiatan khusus
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
+import { bukuKerjaBaru } from "@/core/lib/excel";
 
 export interface IsiTemplat {
   opdId: string;
@@ -98,7 +99,7 @@ function tulisBaris(ws: ExcelJS.Worksheet, nilai: unknown[], jenis: JenisBaris, 
 }
 
 export async function buatTemplat(data: IsiTemplat): Promise<Uint8Array> {
-  const wb = new ExcelJS.Workbook();
+  const wb = await bukuKerjaBaru();
   wb.creator = "SI KSKK";
   wb.title = `${data.opdNama} - Templat Rencana Aksi KSKK ${data.tahun}`;
   wb.created = wb.modified = new Date(`${data.dibuat}T00:00:00Z`);
@@ -265,7 +266,7 @@ export function bacaTanggalSel(nilai: unknown, isiTeks: string): { tanggal: stri
 }
 
 export async function bacaTemplat(data: Uint8Array): Promise<HasilBacaTemplat> {
-  const wb = new ExcelJS.Workbook();
+  const wb = await bukuKerjaBaru();
   const hasil: HasilBacaTemplat = { pemilik: [], langkahTerbaca: [], dimensiTerbaca: [], rincian: [], kegiatan: [], galat: [] };
   try {
     await wb.xlsx.load(Buffer.from(data.buffer, data.byteOffset, data.byteLength) as unknown as ExcelJS.Buffer);

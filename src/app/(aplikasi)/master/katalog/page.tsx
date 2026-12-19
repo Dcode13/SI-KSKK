@@ -22,8 +22,8 @@ export default async function HalamanDaftarKatalog() {
         Langkah standar kabupaten beserta batas waktu (dasar skor kecepatan) dan target ketepatan. Katalog yang berlaku menjadi patokan penilaian.
       </BannerHalaman>
 
-      <div className={`grid items-start gap-5 ${kelola ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}`}>
-        <section className="rounded-xl border border-garis bg-panel p-2 shadow-panel">
+      <div className={`grid grid-cols-1 items-start gap-5 ${kelola ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}`}>
+        <section className="overflow-x-auto rounded-xl border border-garis bg-panel p-2 shadow-panel">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-garis bg-cekung text-left text-[13px] text-redup">

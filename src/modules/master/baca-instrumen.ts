@@ -1,7 +1,8 @@
 // Membaca berkas Excel "Instrumen Monev KSKK" menjadi subbab dan langkah katalog.
 // Struktur sheet dimensi: baris judul kolom (No. | Langkah KSKK | Variabel | Sumber Bukti |
 // Batas Waktu | Target Ketepatan | Realisasi…), lalu baris subbab ("A. RPJMD") dan langkah.
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
+import { bukuKerjaBaru } from "@/core/lib/excel";
 import { uraiBatas, type AturanBatas } from "./aturan-batas";
 
 export interface SubbabBaca {
@@ -52,7 +53,7 @@ function teks(row: ExcelJS.Row, kolom: number): string {
 const atauNull = (s: string) => (s ? s : null);
 
 export async function bacaInstrumen(data: ArrayBuffer | Uint8Array): Promise<HasilBacaInstrumen> {
-  const wb = new ExcelJS.Workbook();
+  const wb = await bukuKerjaBaru();
   try {
     const u8 = data instanceof Uint8Array ? data : new Uint8Array(data);
     await wb.xlsx.load(Buffer.from(u8.buffer, u8.byteOffset, u8.byteLength) as unknown as ExcelJS.Buffer);

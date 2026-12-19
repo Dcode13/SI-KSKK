@@ -13,7 +13,8 @@ export function FormMasuk() {
 
   return (
     <form action={aksi} className={s.formulir} noValidate>
-      {/* Tetap tampil sampai beranda siap: action yang berhasil langsung mengalihkan ke /beranda. */}
+      {/* Action yang berhasil langsung mengalihkan ke /beranda. Layar penuh hanya 1 detik; sesudahnya
+          bilah tipis di atas dan tombol "MEMERIKSA AKUN…" menandai proses masih berjalan. */}
       {sedang && <LayarMemuat pesan="Memeriksa akun…" />}
       {status?.pesan && (
         <div className={s.galat} role="alert">

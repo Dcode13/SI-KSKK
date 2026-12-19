@@ -175,4 +175,18 @@ Pratinjau statis halaman masuk hanya disimpan lokal (`docs/pratinjau/`, tidak ma
 - **Ponsel**: sisi visual diringkas menjadi merek dan judul saja, supaya formulir langsung terlihat.
 - **Aset** di `public/brand/` sudah dikonversi ke WebP: dari ±6,4 MB menjadi ±400 KB.
 - Kotak **Masuk cepat**: kotak kuning bergaris putus-putus, sama di pengembangan dan di produksi bila `MASUK_CEPAT=aktif`; hanya judulnya yang berbeda ("Mode pengembangan" atau "Mode demo").
-- **Animasi memuat** dengan logo KSKK (`src/components/kskk/memuat-kskk.tsx`): layar penuh saat masuk (formulir dan masuk cepat), keluar, dan ganti peran (`MemuatSaatKirim`, memakai `useFormStatus`); di area isi saat berpindah halaman (`app/(aplikasi)/loading.tsx`). Muncul setelah jeda singkat supaya aksi yang cepat tidak berkedip; gerak berhenti bila pengguna memilih "kurangi gerakan".
+- **Animasi memuat** dengan logo KSKK (`src/components/kskk/memuat-kskk.tsx`): layar penuh saat masuk (formulir dan masuk cepat), keluar, dan ganti peran (`MemuatSaatKirim`, memakai `useFormStatus`); di area isi saat berpindah halaman (`app/(aplikasi)/loading.tsx`). Muncul setelah jeda 0,1 detik supaya aksi yang cepat tidak berkedip, dan **paling lama 1 detik**: bilahnya penuh dalam 1 detik lalu logo memudar. Bila halaman belum siap, yang tersisa hanya bilah tipis di atas layar (dan kerangka isi di area halaman), jadi layar tidak pernah tertutup lebih dari 1 detik. Diatur CSS saja, jadi berlaku juga sebelum JavaScript siap. "Kurangi gerakan" menghentikan semua gerak, batas 1 detiknya tetap.
+
+### 3.7 Kerangka aplikasi dan ponsel
+
+- `src/components/layout/app-shell.tsx` (server) menyusun isi menu; `kerangka-aplikasi.tsx` (klien) mengatur tata letaknya.
+- **Layar lebar** (≥ 768 px): menu samping tetap di kiri dan header berisi nama, peran, pemilih peran, Panduan, dan Akun.
+- **Ponsel**: bilah atas navy dengan tombol menu (hamburger, berangka merah bila ada yang perlu dibuka), logo, nama menu aktif, dan Panduan. Menu samping menjadi **laci** yang bergeser dari kiri, berisi nama dan peran, pemilih peran, menu, Panduan, Akun, dan Keluar. Laci tertutup dengan tombol X, Esc, ketuk latar, memilih menu, mengirim formulir di dalamnya, atau saat layar melebar. Selama terbuka, isi halaman `inert` dan tidak bergulir; fokus pindah ke tombol tutup lalu kembali ke tombol menu.
+- Angka merah menu diambil sekali per perpindahan halaman (`/api/angka-menu`) dan dibagi lewat konteks ke menu dan tombol hamburger.
+
+### 3.8 Kecepatan
+
+- **Wilayah server**: database Supabase ada di Singapura (`ap-southeast-1`). `vercel.json` menjalankan fungsi Vercel di `sin1` (Singapura); tanpa itu Vercel memakai Amerika Serikat dan setiap kueri menyeberang Pasifik (±200 ms per perjalanan). Di VPS, pilih server yang dekat dengan database.
+- **Sesi satu kueri**: `ambilPenggunaDariToken` mengambil sesi, akun, dan perannya sekaligus (`jsonArrayFrom`).
+- **Cache per render** (`cache` dari React) untuk data yang diminta beberapa bagian halaman sekaligus: `penggunaSaatIni`, `dataPeriodeBerjalan`, `dataKatalog`, `dataPeristiwa`, `angkaMenu`, `ringkasArahan`. Hanya berlaku selama satu render; Server Action dan tes selalu membaca database.
+- **exceljs** dimuat hanya saat berkas Excel dibuat atau dibaca (`src/core/lib/excel.ts`), tidak setiap kali fungsi server bangun.

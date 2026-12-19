@@ -4,8 +4,9 @@ import { createPortal, useFormStatus } from "react-dom";
 import { MemuatKskk } from "./memuat-kskk";
 
 /**
- * Layar penuh "memuat" dengan logo KSKK. Dipasang langsung di <body> supaya selalu di atas
- * semua lapisan (sidebar, header lengket), dari mana pun komponen ini dirender.
+ * Layar penuh "memuat" dengan logo KSKK, paling lama 1 detik; sesudahnya tinggal bilah tipis di atas
+ * layar sampai selesai. Dipasang langsung di <body> supaya selalu di atas semua lapisan (sidebar,
+ * header lengket, laci menu), dari mana pun komponen ini dirender.
  */
 export function LayarMemuat({ pesan }: { pesan: string }) {
   return createPortal(<MemuatKskk pesan={pesan} layar />, document.body);

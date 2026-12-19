@@ -1,50 +1,76 @@
-/* Animasi memuat dengan logo KSKK. Warna: navy, oranye, dan merah logo. Semua gerak dimatikan
-   otomatis bila pengguna memilih "kurangi gerakan" (globals.css); tampilan diamnya tetap utuh. */
+/* Animasi memuat dengan logo KSKK. Warna: navy, oranye, dan merah logo.
+   Batas 1 detik: logo tampil sesudah jeda 0,1 dtk (supaya perpindahan sangat cepat tidak berkedip), bilahnya
+   penuh dalam 1 dtk, lalu logo memudar. Bila halaman belum siap, yang tersisa hanya bilah tipis di atas layar
+   (dan kerangka isi di area halaman), sehingga layar tidak tertutup lebih dari 1 detik.
+   "Kurangi gerakan" (globals.css) menghentikan semua gerak; batas 1 detiknya tetap berlaku (lihat bawah). */
 
-.sebaris, .layar { display: grid; align-content: center; justify-items: center; text-align: center;
-  animation: muncul .3s ease .12s both; }
-/* Muncul sedikit terlambat supaya perpindahan yang sangat cepat tidak berkedip. */
-.sebaris { min-height: 60vh; color: #11365f; }
-.layar { position: fixed; inset: 0; z-index: 1000; padding: 24px; color: #fff;
+/* Di area isi (app/(aplikasi)/loading.tsx): logo dan kerangka bertumpuk di sel yang sama. */
+.sebaris { display: grid; min-height: 60vh; color: #11365f; }
+.sebaris > * { grid-area: 1 / 1; }
+.utama { display: grid; justify-items: center; align-content: center; text-align: center; }
+.sebaris .utama { align-self: center; justify-self: center; animation: muncul .15s ease .1s both, selesai .2s ease 1s forwards; }
+
+/* Layar penuh (masuk, keluar, ganti peran). */
+.layar { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; color: #fff;
   background: radial-gradient(70% 55% at 50% 42%, rgb(28 66 101 / .94), rgb(9 28 48 / .97));
-  backdrop-filter: blur(6px); }
+  backdrop-filter: blur(6px); animation: muncul .15s ease .1s both, selesai .2s ease 1s forwards; }
 
 .panggung { position: relative; display: grid; place-items: center; width: 152px; height: 152px; }
 .cahaya { position: absolute; inset: 24px; border-radius: 50%; filter: blur(12px);
-  background: radial-gradient(circle, rgb(238 139 69 / .6), transparent 70%); animation: denyut 1.8s ease-in-out infinite; }
+  background: radial-gradient(circle, rgb(238 139 69 / .6), transparent 70%); animation: denyut 1s ease-in-out infinite; }
 .cincin { position: absolute; inset: 0; border-radius: 50%;
   background: conic-gradient(from 0deg, transparent 0 48%, #e4262c 76%, #ee8b45 93%, #ffd9a8 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
-  animation: putar 1.1s linear infinite; }
+  animation: putar .8s linear infinite; }
 .orbit { position: absolute; inset: 12px; border: 1.5px dashed rgb(17 54 95 / .2); border-radius: 50%;
-  animation: putar 10s linear infinite reverse; }
+  animation: putar 6s linear infinite reverse; }
 .layar .orbit { border-color: rgb(255 255 255 / .2); }
 
 .logo { position: relative; width: 84px; aspect-ratio: 512 / 425; filter: drop-shadow(0 8px 16px rgb(9 28 48 / .3));
-  animation: napas 1.8s ease-in-out infinite; }
+  animation: napas 1s ease-in-out infinite; }
 .logo img { display: block; width: 100%; height: auto; }
 .kilau { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .85) 50%, transparent 62%) no-repeat;
   background-size: 250% 100%; background-position: 130% 0;
   -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-position: center; mask-position: center; animation: kilau 2.4s ease-in-out .4s infinite; }
+  -webkit-mask-position: center; mask-position: center; animation: kilau .8s ease-in-out .15s both; }
 
 .merek { margin: 16px 0 0; font-size: 22px; font-weight: 800; letter-spacing: .6px; line-height: 1; }
 .merek b { color: #ee8b45; font-weight: 800; }
 .pesan { margin: 8px 0 0; color: #5f7286; font-size: 14px; font-weight: 600; }
 .layar .pesan { color: #c9d6e3; }
+/* Bilah penuh tepat saat 1 detik. */
 .bilah { position: relative; overflow: hidden; width: 168px; height: 3px; margin-top: 16px; border-radius: 3px; background: rgb(17 54 95 / .12); }
 .layar .bilah { background: rgb(255 255 255 / .16); }
-.bilah i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit;
-  background: linear-gradient(90deg, #ee8b45, #e4262c); transform: translateX(-110%); animation: geser 1.3s ease-in-out infinite; }
+.bilah i { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #ee8b45, #e4262c);
+  transform-origin: left; animation: isi .9s cubic-bezier(.3, .7, .4, 1) .1s both; }
+
+/* Sesudah 1 detik: kerangka isi halaman, dan bilah tipis di atas layar sampai halaman siap. */
+.kerangka { align-self: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px;
+  animation: tampil .2s ease 1s both; }
+.kerangka span { height: 148px; border-radius: 16px; background: linear-gradient(100deg, #e8edf3 30%, #f3f6f9 50%, #e8edf3 70%) 0 0 / 300% 100%;
+  animation: kilap 1.2s linear infinite; }
+.kerangka span:first-child { grid-column: 1 / -1; height: 112px; }
+.garisAtas { position: fixed; inset: 0 0 auto; z-index: 1001; height: 3px; overflow: hidden; background: rgb(238 139 69 / .18);
+  pointer-events: none; animation: tampil .2s ease 1s both; }
+.garisAtas i { position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, #ee8b45, #e4262c);
+  animation: sapu 1s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bilah i { transform: none; width: 100%; }
+  /* Gerak berhenti, tetapi batas 1 detik tetap berlaku (hanya kelihatan/tidak, tanpa gerak). Spesifisitas
+     kelas mengalahkan aturan `*` di globals.css yang sama-sama !important. */
+  .layar, .sebaris .utama { animation: selesai 0s 1s forwards !important; }
+  .kerangka, .garisAtas { animation: tampil 0s 1s both !important; }
+  .garisAtas i { width: 100%; }
 }
 
 @keyframes muncul { from { opacity: 0; } }
+@keyframes selesai { to { opacity: 0; visibility: hidden; } }
+@keyframes tampil { from { opacity: 0; visibility: hidden; } }
 @keyframes putar { to { transform: rotate(360deg); } }
 @keyframes denyut { 0%, 100% { opacity: .5; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.12); } }
 @keyframes napas { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-@keyframes kilau { 0% { background-position: 130% 0; } 55%, 100% { background-position: -30% 0; } }
-@keyframes geser { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+@keyframes kilau { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+@keyframes isi { from { transform: scaleX(0); } }
+@keyframes kilap { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes sapu { from { transform: translateX(-100%); } to { transform: translateX(250%); } }

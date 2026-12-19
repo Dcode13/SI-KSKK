@@ -1,5 +1,6 @@
 import "server-only";
-import { sql } from "kysely";
+import { sql, type Expression } from "kysely";
+import { jsonArrayFrom } from "kysely/helpers/postgres";
 import { db, type DbAtauTx } from "@/core/db";
 import { KEBIJAKAN } from "./kebijakan";
 import { adalahPeran, peranAwal, type CakupanPeran, type KodePeran, type PenggunaSesi } from "./peran";
@@ -31,19 +32,24 @@ export async function buatSesi(
   return { token, sesiId: baris.id };
 }
 
-export async function ambilCakupanPeran(dbx: DbAtauTx, penggunaId: string): Promise<CakupanPeran[]> {
-  const rows = await dbx
+/** Peran aktif satu akun. Peran di OPD yang dinonaktifkan tidak berlaku; pulih sendiri bila OPD-nya diaktifkan lagi. */
+function kueriCakupan(dbx: DbAtauTx, penggunaId: string | Expression<string>) {
+  return dbx
     .selectFrom("peran_pengguna as pp")
     .leftJoin("opd", "opd.id", "pp.opd_id")
     .select(["pp.peran", "pp.opd_id", "opd.nama as opd_nama", "pp.dimensi_no"])
     .where("pp.pengguna_id", "=", penggunaId)
     .where("pp.aktif", "=", true)
-    // Peran di OPD yang dinonaktifkan tidak berlaku; pulih sendiri bila OPD-nya diaktifkan lagi.
     .where((e) => e.or([e("pp.opd_id", "is", null), e("opd.aktif", "=", true)]))
     .orderBy("pp.peran")
-    .orderBy("pp.dimensi_no")
-    .execute();
-  return rows.map((r) => ({ peran: r.peran, opdId: r.opd_id, opdNama: r.opd_nama, dimensiNo: r.dimensi_no }));
+    .orderBy("pp.dimensi_no");
+}
+
+type BarisCakupan = { peran: CakupanPeran["peran"]; opd_id: string | null; opd_nama: string | null; dimensi_no: number | null };
+const keCakupan = (r: BarisCakupan): CakupanPeran => ({ peran: r.peran, opdId: r.opd_id, opdNama: r.opd_nama, dimensiNo: r.dimensi_no });
+
+export async function ambilCakupanPeran(dbx: DbAtauTx, penggunaId: string): Promise<CakupanPeran[]> {
+  return (await kueriCakupan(dbx, penggunaId).execute()).map(keCakupan);
 }
 
 /**
@@ -67,6 +73,8 @@ export async function ambilPenggunaDariToken(token: string): Promise<PenggunaSes
       "pengguna.jabatan",
       "pengguna.wajib_ganti_sandi",
     ])
+    // Peran diambil dalam kueri yang sama: setiap halaman memanggil ini, jadi satu perjalanan ke database lebih sedikit.
+    .select((eb) => jsonArrayFrom(kueriCakupan(d, eb.ref("pengguna.id"))).as("peran"))
     .where("sesi.hash_token", "=", hashToken(token))
     .where("sesi.dicabut_pada", "is", null)
     .where("sesi.kedaluwarsa_pada", ">", sql<Date>`now()`)
@@ -75,7 +83,7 @@ export async function ambilPenggunaDariToken(token: string): Promise<PenggunaSes
     .executeTakeFirst();
   if (!s) return null;
 
-  const semuaPeran = await ambilCakupanPeran(d, s.id);
+  const semuaPeran = s.peran.map(keCakupan);
   // Peran aktif yang sudah dicabut Sekretariat diganti otomatis.
   const aktif =
     s.peran_aktif && adalahPeran(s.peran_aktif) && semuaPeran.some((c) => c.peran === s.peran_aktif)
