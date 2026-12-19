@@ -1,6 +1,7 @@
 // Akun uji untuk pengembangan dan tes (dibuat `npm run db:seed`). Satu akun per peran,
 // ditambah Kepala Bappeda yang memegang beberapa peran sekaligus. Kotak "Masuk cepat"
-// tidak memakai daftar ini lagi: ia membaca semua akun aktif dari database (keputusan 0013).
+// memakai label daftar ini untuk tombol pintasnya (bila akunnya ada dan aktif); akun aktif
+// lainnya dari database masuk ke daftar pilihan (keputusan 0013).
 import type { KodePeran } from "@/core/auth/peran";
 
 export interface AkunUji {

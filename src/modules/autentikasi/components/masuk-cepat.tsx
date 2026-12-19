@@ -8,53 +8,40 @@ import s from "./masuk.module.css";
  */
 export function MasukCepat({ data }: { data: DataMasukCepat }) {
   return (
-    <section className={`${s.cepat} ${data.produksi ? s.cepatDemo : ""}`} aria-label="Masuk cepat tanpa kata sandi">
-      {data.produksi ? (
-        <>
-          <p className={s.cepatJudul}>Mode demo · Masuk cepat aktif</p>
-          <p className={s.cepatAwas}>
-            Siapa pun yang membuka halaman ini bisa masuk tanpa kata sandi. Matikan <code>MASUK_CEPAT</code> sebelum
-            aplikasi dipakai sungguhan.
-          </p>
-        </>
-      ) : (
-        <p className={s.cepatJudul}>Mode pengembangan · Masuk cepat sebagai</p>
+    <section className={s.cepat} aria-label="Masuk cepat tanpa kata sandi">
+      <p className={s.cepatJudul}>{data.produksi ? "Mode demo" : "Mode pengembangan"} · Masuk cepat sebagai</p>
+
+      {data.utama.length > 0 && (
+        <div className={s.cepatTombol}>
+          {data.utama.map((a) => (
+            <form key={a.username} action={masukCepatAction}>
+              <input type="hidden" name="username" value={a.username} />
+              <button type="submit">{a.label}</button>
+            </form>
+          ))}
+        </div>
       )}
 
-      {data.tim.map((k) => (
-        <div key={k.judul} className={s.cepatGrup}>
-          <span className={s.cepatLabel}>{k.judul}</span>
-          <div className={s.cepatTombol}>
-            {k.akun.map((a) => (
-              <form key={a.username} action={masukCepatAction}>
-                <input type="hidden" name="username" value={a.username} />
-                <button type="submit">
-                  {a.label}
-                  {a.ket && <small>{a.ket}</small>}
-                </button>
-              </form>
+      {data.lain.length > 0 && (
+        <form action={masukCepatAction} className={s.cepatPilih}>
+          <select name="username" required defaultValue="" aria-label="Akun lain untuk masuk cepat">
+            <option value="" disabled>Akun lain…</option>
+            {data.lain.map((k, i) => (
+              <optgroup key={`${i}-${k.judul}`} label={k.judul}>
+                {k.akun.map((a) => (
+                  <option key={a.username} value={a.username}>{a.ket ? `${a.label} · ${a.ket}` : a.label}</option>
+                ))}
+              </optgroup>
             ))}
-          </div>
-        </div>
-      ))}
-
-      {data.opd.length > 0 && (
-        <form action={masukCepatAction} className={s.cepatGrup}>
-          <label className={s.cepatLabel} htmlFor="masuk-cepat-opd">Perangkat daerah</label>
-          <div className={s.cepatPilih}>
-            <select id="masuk-cepat-opd" name="username" required defaultValue="">
-              <option value="" disabled>Pilih OPD dan perannya…</option>
-              {data.opd.map((o, i) => (
-                <optgroup key={`${i}-${o.nama}`} label={o.nama}>
-                  {o.akun.map((a) => (
-                    <option key={a.username} value={a.username}>{a.ket ? `${a.label} · ${a.ket}` : a.label}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            <button type="submit">Masuk</button>
-          </div>
+          </select>
+          <button type="submit">Masuk</button>
         </form>
+      )}
+
+      {data.produksi && (
+        <p className={s.cepatAwas}>
+          Tanpa kata sandi, untuk demo. Matikan <code>MASUK_CEPAT</code> sebelum dipakai sungguhan.
+        </p>
       )}
     </section>
   );

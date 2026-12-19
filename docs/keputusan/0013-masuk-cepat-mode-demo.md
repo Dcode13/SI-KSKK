@@ -6,17 +6,17 @@
 
 ## Keputusan
 
-Kotak **Masuk cepat** di halaman `/masuk` memuat **semua akun aktif** dari database, tanpa kata sandi:
+Kotak **Masuk cepat** di halaman `/masuk` memuat **semua akun aktif** dari database, tanpa kata sandi, dalam kotak ringkas yang sama dengan kotak pengembangan sebelumnya:
 
-- akun Tim per kelompok Lampiran SK.104.V.2026 (Pengarah, Ketua, Sekretaris, Sekretariat, Koordinator menurut dimensi, Admin), satu tombol per akun;
-- akun OPD lewat satu pilihan, dikelompokkan per OPD (Kepala OPD, lalu Operator).
+- tombol pintas, satu per peran utama, dengan label dari `AKUN_UJI` (Operator DKP, Kepala DKP, Sekretariat, Sekretaris Tim, Koordinator D3, Kepala Bappeda (D1, D9 + OPD), Ketua Tim, Bupati, Admin). Tombol hanya muncul bila akunnya ada dan aktif;
+- semua akun aktif lainnya lewat satu pilihan **Akun lain…**: kelompok Tim menurut Lampiran SK.104.V.2026 (Pengarah, Ketua, Sekretaris, Sekretariat, Koordinator menurut dimensi, Admin) lalu per OPD (Kepala OPD, lalu Operator). Akun yang sudah menjadi tombol tidak diulang.
 
 Kapan tampil:
 
 | Lingkungan | Masuk cepat |
 |---|---|
-| `npm run dev` | selalu, kotak kuning |
-| Produksi | hanya bila `MASUK_CEPAT=aktif` (persis), kotak merah "Mode demo" berisi peringatan |
+| `npm run dev` | selalu, judul "Mode pengembangan" |
+| Produksi | hanya bila `MASUK_CEPAT=aktif` (persis), judul "Mode demo" dan satu baris peringatan |
 
 Saklar dibaca saat server berjalan, jadi satu hasil build bisa dinyalakan atau dimatikan cukup dengan mengubah env lalu memulai ulang server.
 

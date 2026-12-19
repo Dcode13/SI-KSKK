@@ -6,6 +6,7 @@ import { cocokSandi, hashSandi, verifikasiTiruan } from "@/core/auth/sandi";
 import { ambilCakupanPeran, buatSesi, cabutSemuaSesi, cabutSesi, gantiPeranAktif, type InfoKlien } from "@/core/auth/sesi";
 import { masukCepatAktif, modeProduksi } from "@/core/config/env";
 import { db } from "@/core/db";
+import { AKUN_UJI } from "./akun-uji";
 import * as repo from "./repository";
 import type { InputGantiSandi, InputMasuk } from "./schema";
 
@@ -104,8 +105,10 @@ export interface AkunMasukCepat {
 export interface DataMasukCepat {
   /** true = berjalan di produksi karena MASUK_CEPAT=aktif (tampilkan peringatan). */
   produksi: boolean;
-  tim: { judul: string; akun: AkunMasukCepat[] }[];
-  opd: { nama: string; akun: AkunMasukCepat[] }[];
+  /** Tombol pintas, satu per peran utama, urut seperti AKUN_UJI. Hanya akun yang ada dan aktif. */
+  utama: { username: string; label: string }[];
+  /** Semua akun aktif lainnya untuk daftar pilihan: kelompok Tim dulu, lalu per OPD. */
+  lain: { judul: string; akun: AkunMasukCepat[] }[];
 }
 
 /** Urutan kelompok Tim mengikuti Lampiran SK.104.V.2026. Akun rangkap masuk kelompok pertama yang cocok. */
@@ -162,12 +165,18 @@ export async function dataMasukCepat(): Promise<DataMasukCepat | null> {
       })),
   })).filter((k) => k.akun.length > 0);
 
+  const perOpd = [...opd.values()]
+    .sort((a, b) => a.nama.localeCompare(b.nama, "id"))
+    .map((o) => ({ judul: o.nama, akun: o.akun.sort((x, y) => x.urut - y.urut).map((x) => ({ username: x.username, label: x.label, ket: x.ket })) }));
+
+  const utama = AKUN_UJI.filter((a) => akun.has(a.username)).map((a) => ({ username: a.username, label: a.label }));
+  const diTombol = new Set(utama.map((a) => a.username));
   return {
     produksi: modeProduksi(),
-    tim,
-    opd: [...opd.values()]
-      .sort((a, b) => a.nama.localeCompare(b.nama, "id"))
-      .map((o) => ({ nama: o.nama, akun: o.akun.sort((x, y) => x.urut - y.urut).map((x) => ({ username: x.username, label: x.label, ket: x.ket })) })),
+    utama,
+    lain: [...tim, ...perOpd]
+      .map((k) => ({ judul: k.judul, akun: k.akun.filter((a) => !diTombol.has(a.username)) }))
+      .filter((k) => k.akun.length > 0),
   };
 }
 

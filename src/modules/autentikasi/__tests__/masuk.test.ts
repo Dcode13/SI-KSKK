@@ -6,7 +6,9 @@ import { lewatiTanpaDb, SANDI_UJI, siapkanDbUji } from "../../../../tests/helper
 import { aturEnv } from "../../../../tests/helpers/env";
 import { KEBIJAKAN } from "@/core/auth/kebijakan";
 import { ambilPenggunaDariToken } from "@/core/auth/sesi";
+import type { KodePeran } from "@/core/auth/peran";
 import type { Db } from "@/core/db";
+import { AKUN_UJI } from "../akun-uji";
 import { dataMasukCepat, gantiPeran, gantiSandi, keluar, masuk, masukCepat, PESAN } from "../service";
 
 const klien = { ip: "10.0.0.1", userAgent: "tes" };
@@ -137,22 +139,33 @@ describe("autentikasi (integrasi)", { skip: lewatiTanpaDb }, () => {
     assert.ok((await masuk({ pengenal: "operator.dkp", sandi: "baru-sekali-123" }, klien)).ok);
   });
 
-  test("masuk cepat: akun Tim per kelompok SK, akun OPD per OPD; akun nonaktif tidak tampil", async () => {
+  test("masuk cepat: tombol per peran utama, akun aktif lain di daftar pilihan; akun nonaktif tidak tampil", async () => {
+    const bkeu = await d.selectFrom("opd").select("id").where("kode", "=", "bkeu").executeTakeFirstOrThrow();
+    const tambahan: [string, string, { peran: KodePeran; opd_id: string | null; dimensi_no: number | null }[]][] = [
+      ["wabup", "Wakil Bupati", [{ peran: "pengarah", opd_id: null, dimensi_no: null }]],
+      ["kepala.bkeu", "Kepala Badan Keuangan", [
+        { peran: "koordinator", opd_id: null, dimensi_no: 6 }, { peran: "koordinator", opd_id: null, dimensi_no: 2 },
+        { peran: "kepala_opd", opd_id: bkeu.id, dimensi_no: null }]],
+      ["operator.bkeu", "Operator Badan Keuangan", [{ peran: "operator", opd_id: bkeu.id, dimensi_no: null }]],
+    ];
+    for (const [username, nama, peran] of tambahan) {
+      const { id } = await d.insertInto("pengguna").values({ username, nama, hash_sandi: "x" }).returning("id").executeTakeFirstOrThrow();
+      await d.insertInto("peran_pengguna").values(peran.map((p) => ({ pengguna_id: id, ...p }))).execute();
+    }
+
     const x = (await dataMasukCepat())!;
     assert.equal(x.produksi, false);
-    assert.deepEqual(x.tim.map((k) => k.judul), ["Pengarah", "Ketua Tim", "Sekretaris Tim", "Sekretariat", "Koordinator Dimensi", "Admin"]);
-    assert.deepEqual(Object.fromEntries(x.tim.map((k) => [k.judul, k.akun.map((a) => a.username).sort()])), {
-      Pengarah: ["bupati"], "Ketua Tim": ["ketua"], "Sekretaris Tim": ["sekretaris"], Sekretariat: ["sekretariat"],
-      "Koordinator Dimensi": ["kepala.bappeda", "koordinator.pbj"], Admin: ["admin"],
-    });
-    assert.deepEqual(x.tim.find((k) => k.judul === "Koordinator Dimensi")!.akun.map((a) => a.username), ["kepala.bappeda", "koordinator.pbj"], "urut dimensi");
-    assert.equal(x.tim.flatMap((k) => k.akun).find((a) => a.username === "kepala.bappeda")?.ket, "D1, D9 + Kepala OPD");
-    const dkp = x.opd.find((o) => o.akun.some((a) => a.username === "operator.dkp"))!;
-    assert.deepEqual(dkp.akun.map((a) => [a.username, a.label]), [["kepala.dkp", "Kepala OPD"], ["operator.dkp", "Operator OPD"]]);
-    assert.match(x.opd.flatMap((o) => o.akun).find((a) => a.username === "kepala.bappeda")?.ket ?? "", /juga anggota Tim/);
+    assert.deepEqual(x.utama, AKUN_UJI.map((a) => ({ username: a.username, label: a.label })), "9 tombol, urut AKUN_UJI");
+    assert.deepEqual(x.lain.map((k) => [k.judul, k.akun.map((a) => [a.username, a.label, a.ket])]), [
+      ["Pengarah", [["wabup", "Wakil Bupati", null]]],
+      ["Koordinator Dimensi", [["kepala.bkeu", "Kepala Badan Keuangan", "D2, D6 + Kepala OPD"]]],
+      ["Badan Keuangan", [
+        ["kepala.bkeu", "Kepala OPD", "Kepala Badan Keuangan, juga anggota Tim"],
+        ["operator.bkeu", "Operator OPD", "Operator Badan Keuangan"]]],
+    ], "akun yang sudah jadi tombol tidak diulang di daftar");
 
     await d.updateTable("pengguna").set({ aktif: false }).where("username", "=", "bupati").execute();
-    assert.ok(!(await dataMasukCepat())!.tim.some((k) => k.akun.some((a) => a.username === "bupati")));
+    assert.ok(!(await dataMasukCepat())!.utama.some((a) => a.username === "bupati"));
     assert.equal((await masukCepat("bupati", klien)).ok, false);
     assert.equal((await masukCepat("tidak.ada", klien)).ok, false);
     const r = await masukCepat("ketua", klien);
