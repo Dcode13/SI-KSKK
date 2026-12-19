@@ -187,6 +187,7 @@ Pratinjau statis halaman masuk hanya disimpan lokal (`docs/pratinjau/`, tidak ma
 ### 3.8 Kecepatan
 
 - **Wilayah server**: database Supabase ada di Singapura (`ap-southeast-1`). `vercel.json` menjalankan fungsi Vercel di `sin1` (Singapura); tanpa itu Vercel memakai Amerika Serikat dan setiap kueri menyeberang Pasifik (±200 ms per perjalanan). Di VPS, pilih server yang dekat dengan database.
+- **Koneksi database di Vercel** (`src/core/db/pool.ts`): alamat Session pooler Supabase (port 5432) otomatis diganti ke Transaction pooler (port 6543), pool 5 koneksi, koneksi menganggur dilepas setelah 5 detik. Mode Session hanya memberi 15 slot (`pool_size`) dan instans Vercel yang dibekukan tetap memegang koneksinya, sehingga beberapa instans saja sudah menghabiskan slot dan halaman gagal dengan `EMAXCONNSESSION` (terjadi 19 Des 2026: Beranda dan menu lain tidak bisa dibuka). Di VPS alamat dipakai apa adanya, pool 10. `DB_POOL_MAX` mengubah ukuran pool.
 - **Sesi satu kueri**: `ambilPenggunaDariToken` mengambil sesi, akun, dan perannya sekaligus (`jsonArrayFrom`).
 - **Cache per render** (`cache` dari React) untuk data yang diminta beberapa bagian halaman sekaligus: `penggunaSaatIni`, `dataPeriodeBerjalan`, `dataKatalog`, `dataPeristiwa`, `angkaMenu`, `ringkasArahan`. Hanya berlaku selama satu render; Server Action dan tes selalu membaca database.
 - **exceljs** dimuat hanya saat berkas Excel dibuat atau dibaca (`src/core/lib/excel.ts`), tidak setiap kali fungsi server bangun.

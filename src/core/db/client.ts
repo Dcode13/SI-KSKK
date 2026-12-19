@@ -2,6 +2,7 @@ import "server-only";
 import { Kysely, PostgresDialect, type Transaction } from "kysely";
 import pg from "pg";
 import { env } from "@/core/config/env";
+import { opsiPool } from "./pool";
 import type { Database } from "./types";
 
 // Kolom `date` dikembalikan apa adanya ("YYYY-MM-DD"), bukan Date. Bawaan pg mengubahnya
@@ -13,9 +14,10 @@ export type Tx = Transaction<Database>;
 /** Fungsi repository menerima koneksi biasa atau transaksi yang sedang berjalan. */
 export type DbAtauTx = Db | Tx;
 
-export function buatDb(connectionString: string, max = 10): Db {
+/** `max` kosong = DB_POOL_MAX, atau 10 (5 di Vercel). Lihat opsiPool untuk aturan di Vercel. */
+export function buatDb(connectionString: string, max?: number): Db {
   return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max }) }),
+    dialect: new PostgresDialect({ pool: new pg.Pool(opsiPool(connectionString, max)) }),
   });
 }
 

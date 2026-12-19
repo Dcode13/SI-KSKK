@@ -14,7 +14,7 @@ Untuk tim yang memasang aplikasi. Supabase dipakai sebagai **PostgreSQL saja**: 
 
 ## Langkah
 
-1. **Sambungan.** Di dasbor Supabase, buka *Connect* dan salin alamat **Session pooler** (port 5432). *Direct connection* umumnya hanya IPv6. Pengguna database untuk migrasi dan untuk aplikasi **harus sama**.
+1. **Sambungan.** Di dasbor Supabase, buka *Connect* dan salin alamat **Session pooler** (port 5432). *Direct connection* umumnya hanya IPv6. Pengguna database untuk migrasi dan untuk aplikasi **harus sama**. Di Vercel aplikasi otomatis memakai **Transaction pooler** (port 6543) dari alamat yang sama, karena mode Session hanya memberi 15 koneksi dan cepat habis oleh fungsi serverless; boleh juga langsung mengisi alamat port 6543 di variabel lingkungan Vercel.
 
 2. **Wajib SSL.** Unduh sertifikat dari *Database Settings → SSL Configuration*, simpan di server, lalu tambahkan ke alamatnya:
 
