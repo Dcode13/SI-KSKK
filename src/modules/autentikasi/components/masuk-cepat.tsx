@@ -1,3 +1,4 @@
+import { MemuatSaatKirim } from "@/components/kskk/layar-memuat";
 import { masukCepatAction } from "../actions";
 import type { DataMasukCepat } from "../service";
 import s from "./masuk.module.css";
@@ -17,6 +18,7 @@ export function MasukCepat({ data }: { data: DataMasukCepat }) {
             <form key={a.username} action={masukCepatAction}>
               <input type="hidden" name="username" value={a.username} />
               <button type="submit">{a.label}</button>
+              <MemuatSaatKirim pesan={`Masuk sebagai ${a.label}…`} />
             </form>
           ))}
         </div>
@@ -35,6 +37,7 @@ export function MasukCepat({ data }: { data: DataMasukCepat }) {
             ))}
           </select>
           <button type="submit">Masuk</button>
+          <MemuatSaatKirim pesan="Masuk…" />
         </form>
       )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { MemuatSaatKirim } from "@/components/kskk/layar-memuat";
 
 /** Pilihan peran aktif; berganti langsung saat dipilih (formulir dikirim otomatis). */
 export function PemilihPeran({
@@ -29,6 +30,7 @@ export function PemilihPeran({
           <option key={p.nilai} value={p.nilai}>{p.label}</option>
         ))}
       </select>
+      <MemuatSaatKirim pesan="Mengganti peran…" />
     </form>
   );
 }

@@ -175,3 +175,4 @@ Pratinjau statis halaman masuk hanya disimpan lokal (`docs/pratinjau/`, tidak ma
 - **Ponsel**: sisi visual diringkas menjadi merek dan judul saja, supaya formulir langsung terlihat.
 - **Aset** di `public/brand/` sudah dikonversi ke WebP: dari ±6,4 MB menjadi ±400 KB.
 - Kotak **Masuk cepat**: kotak kuning bergaris putus-putus, sama di pengembangan dan di produksi bila `MASUK_CEPAT=aktif`; hanya judulnya yang berbeda ("Mode pengembangan" atau "Mode demo").
+- **Animasi memuat** dengan logo KSKK (`src/components/kskk/memuat-kskk.tsx`): layar penuh saat masuk (formulir dan masuk cepat), keluar, dan ganti peran (`MemuatSaatKirim`, memakai `useFormStatus`); di area isi saat berpindah halaman (`app/(aplikasi)/loading.tsx`). Muncul setelah jeda singkat supaya aksi yang cepat tidak berkedip; gerak berhenti bila pengguna memilih "kurangi gerakan".

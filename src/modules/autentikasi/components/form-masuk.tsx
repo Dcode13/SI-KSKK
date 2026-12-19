@@ -2,6 +2,7 @@
 
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useActionState, useState } from "react";
+import { LayarMemuat } from "@/components/kskk/layar-memuat";
 import { masukAction } from "../actions";
 import s from "./masuk.module.css";
 
@@ -12,6 +13,8 @@ export function FormMasuk() {
 
   return (
     <form action={aksi} className={s.formulir} noValidate>
+      {/* Tetap tampil sampai beranda siap: action yang berhasil langsung mengalihkan ke /beranda. */}
+      {sedang && <LayarMemuat pesan="Memeriksa akun…" />}
       {status?.pesan && (
         <div className={s.galat} role="alert">
           {status.pesan}
