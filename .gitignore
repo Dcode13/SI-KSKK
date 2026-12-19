@@ -1,0 +1,31 @@
+# Hasil pasang dan build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# Rahasia: jangan pernah masuk Git. Hanya .env.example (tanpa nilai) yang boleh.
+.env*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Berkas bukti unggahan OPD dan cadangan database
+storage/*
+!storage/.gitkeep
+*.dump
+*.backup
+*.sql.gz
+
+# Bahan kerja lokal, bukan bagian aplikasi
+docs/contoh/
+docs/pratinjau/
+~$*
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db

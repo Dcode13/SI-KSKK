@@ -1,0 +1,51 @@
+{
+  "name": "si-kskk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SI KSKK - Sistem Informasi Pengendalian dan Monev KSKK Kabupaten Gorontalo Utara",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx --test --test-concurrency=1 \"src/**/__tests__/*.test.ts\" \"tests/**/*.test.ts\"",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "db:migrate": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed.ts",
+    "admin:buat": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/buat-admin.ts",
+    "db:types": "kysely-codegen --env-file .env.local --dialect postgres --out-file src/core/db/types.generated.ts"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "2.2.2",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "exceljs": "4.4.0",
+    "kysely": "0.29.10",
+    "lucide-react": "1.94.0",
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "radix-ui": "1.9.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "tailwind-merge": "3.7.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "kysely-codegen": "0.20.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

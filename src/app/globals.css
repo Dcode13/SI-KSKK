@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Token warna dan bentuk SI KSKK (dari prototipe: navy, aksen oranye, tema terang; font Plus Jakarta Sans).
+   Dipakai sebagai kelas Tailwind, mis. bg-navy, text-judul, border-garis. */
+@theme inline {
+  --font-sans: var(--font-jakarta), Arial, Helvetica, sans-serif;
+}
+
+@theme {
+
+  --color-navy: #102c49;
+  --color-navy-7: #1c4265;
+  --color-navy-tombol: #0e3a68;
+  --color-oranye: #ee8b45;
+  --color-oranye-7: #c2410c;
+
+  --color-latar: #f5f7fa;
+  --color-panel: #ffffff;
+  --color-cekung: #f8fafc;
+  --color-tinta: #203247;
+  --color-judul: #11365f;
+  --color-redup: #5f7286;
+  --color-garis: #e7ecf1;
+  --color-garis-kuat: #dce4ed;
+
+  --color-sukses: #15803d;
+  --color-sukses-1: #dcfce7;
+  --color-info: #1d4ed8;
+  --color-info-1: #dbeafe;
+  --color-ungu: #7e22ce;
+  --color-ungu-1: #f3e8ff;
+  --color-bahaya: #b91c1c;
+  --color-bahaya-1: #fee2e2;
+  --color-waspada: #a16207;
+
+  /* Kategori nilai KSKK */
+  --color-kat-sb: #2e75b6;
+  --color-kat-b: #70ad47;
+  --color-kat-c: #ffc000;
+  --color-kat-k: #ff7c80;
+  --color-kat-sk: #ff0000;
+
+  --shadow-panel: 0 8px 24px #0f172a0d;
+}
+
+@layer base {
+  html { color-scheme: light; }
+  body { @apply bg-latar text-tinta antialiased; font-size: 15px; line-height: 1.55; }
+  h1, h2, h3 { @apply text-judul; line-height: 1.12; }
+  :focus-visible { outline: 3px solid #edaa68; outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

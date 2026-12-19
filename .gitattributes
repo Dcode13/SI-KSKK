@@ -1,0 +1,4 @@
+# Akhir baris selalu LF: sidik jari (checksum) migrasi dihitung dari isi berkas.
+* text=auto eol=lf
+*.webp binary
+*.pptx binary
