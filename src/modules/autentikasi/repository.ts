@@ -19,6 +19,18 @@ export async function cariUntukMasuk(dbx: DbAtauTx, pengenal: string) {
     .executeTakeFirst();
 }
 
+/** Akun aktif beserta peran aktifnya (satu baris per peran), untuk kotak Masuk cepat. */
+export const daftarAkunMasukCepat = (dbx: DbAtauTx) =>
+  dbx
+    .selectFrom("pengguna as p")
+    .innerJoin("peran_pengguna as pp", (j) => j.onRef("pp.pengguna_id", "=", "p.id").on("pp.aktif", "=", true))
+    .leftJoin("opd as o", "o.id", "pp.opd_id")
+    .select(["p.username", "p.nama", "pp.peran", "pp.dimensi_no", "pp.opd_id", "o.nama as opd_nama"])
+    .where("p.aktif", "=", true)
+    .orderBy("p.nama")
+    .orderBy("pp.dimensi_no")
+    .execute();
+
 export async function cariUsername(dbx: DbAtauTx, username: string) {
   return dbx
     .selectFrom("pengguna")

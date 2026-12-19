@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { sql } from "kysely";
 import { lewatiTanpaDb, SANDI_UJI, siapkanDbUji } from "../../../../tests/helpers/db";
+import { aturEnv } from "../../../../tests/helpers/env";
 import { KEBIJAKAN } from "@/core/auth/kebijakan";
 import { ambilPenggunaDariToken } from "@/core/auth/sesi";
 import type { Db } from "@/core/db";
-import { gantiPeran, gantiSandi, keluar, masuk, PESAN } from "../service";
+import { dataMasukCepat, gantiPeran, gantiSandi, keluar, masuk, masukCepat, PESAN } from "../service";
 
 const klien = { ip: "10.0.0.1", userAgent: "tes" };
 
@@ -134,6 +135,47 @@ describe("autentikasi (integrasi)", { skip: lewatiTanpaDb }, () => {
     assert.ok(await ambilPenggunaDariToken(a.token), "sesi yang dipakai tetap berlaku");
     assert.equal(await ambilPenggunaDariToken(b.token), null, "sesi lain dicabut");
     assert.ok((await masuk({ pengenal: "operator.dkp", sandi: "baru-sekali-123" }, klien)).ok);
+  });
+
+  test("masuk cepat: akun Tim per kelompok SK, akun OPD per OPD; akun nonaktif tidak tampil", async () => {
+    const x = (await dataMasukCepat())!;
+    assert.equal(x.produksi, false);
+    assert.deepEqual(x.tim.map((k) => k.judul), ["Pengarah", "Ketua Tim", "Sekretaris Tim", "Sekretariat", "Koordinator Dimensi", "Admin"]);
+    assert.deepEqual(Object.fromEntries(x.tim.map((k) => [k.judul, k.akun.map((a) => a.username).sort()])), {
+      Pengarah: ["bupati"], "Ketua Tim": ["ketua"], "Sekretaris Tim": ["sekretaris"], Sekretariat: ["sekretariat"],
+      "Koordinator Dimensi": ["kepala.bappeda", "koordinator.pbj"], Admin: ["admin"],
+    });
+    assert.deepEqual(x.tim.find((k) => k.judul === "Koordinator Dimensi")!.akun.map((a) => a.username), ["kepala.bappeda", "koordinator.pbj"], "urut dimensi");
+    assert.equal(x.tim.flatMap((k) => k.akun).find((a) => a.username === "kepala.bappeda")?.ket, "D1, D9 + Kepala OPD");
+    const dkp = x.opd.find((o) => o.akun.some((a) => a.username === "operator.dkp"))!;
+    assert.deepEqual(dkp.akun.map((a) => [a.username, a.label]), [["kepala.dkp", "Kepala OPD"], ["operator.dkp", "Operator OPD"]]);
+    assert.match(x.opd.flatMap((o) => o.akun).find((a) => a.username === "kepala.bappeda")?.ket ?? "", /juga anggota Tim/);
+
+    await d.updateTable("pengguna").set({ aktif: false }).where("username", "=", "bupati").execute();
+    assert.ok(!(await dataMasukCepat())!.tim.some((k) => k.akun.some((a) => a.username === "bupati")));
+    assert.equal((await masukCepat("bupati", klien)).ok, false);
+    assert.equal((await masukCepat("tidak.ada", klien)).ok, false);
+    const r = await masukCepat("ketua", klien);
+    assert.ok(r.ok);
+    assert.equal((await ambilPenggunaDariToken(r.token))?.peranAktif, "ketua");
+    assert.ok(await d.selectFrom("log_audit").select("id").where("aksi", "=", "autentikasi.masuk-cepat").executeTakeFirst());
+  });
+
+  test("masuk cepat di produksi: mati tanpa MASUK_CEPAT=aktif, dan server ikut menolak", async () => {
+    let pulihkan = aturEnv({ NODE_ENV: "production", MASUK_CEPAT: undefined });
+    try {
+      assert.equal(await dataMasukCepat(), null);
+      await assert.rejects(masukCepat("ketua", klien), /tidak aktif/);
+    } finally {
+      pulihkan();
+    }
+    pulihkan = aturEnv({ NODE_ENV: "production", MASUK_CEPAT: "aktif" });
+    try {
+      assert.equal((await dataMasukCepat())?.produksi, true);
+      assert.ok((await masukCepat("ketua", klien)).ok);
+    } finally {
+      pulihkan();
+    }
   });
 
   test("database menolak peran tanpa cakupan yang benar dan menolak ubah log audit", async () => {

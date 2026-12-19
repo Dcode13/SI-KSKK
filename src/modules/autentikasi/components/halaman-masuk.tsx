@@ -3,12 +3,19 @@ import { CircleCheck } from "lucide-react";
 import gambarKantor from "../../../../public/brand/kantor-bupati.webp";
 import gambarLogo from "../../../../public/brand/logo-kskk.webp";
 import gambarPimpinan from "../../../../public/brand/bupati-wabup.webp";
+import { dataMasukCepat, type DataMasukCepat } from "../service";
 import { FormMasuk } from "./form-masuk";
 import { MasukCepat } from "./masuk-cepat";
 import s from "./masuk.module.css";
 
-export function HalamanMasuk() {
-  const dev = process.env.NODE_ENV !== "production";
+export async function HalamanMasuk() {
+  // Kotak masuk cepat hanya kemudahan: bila database tidak terjangkau, halaman masuk tetap tampil tanpanya.
+  let masukCepat: DataMasukCepat | null = null;
+  try {
+    masukCepat = await dataMasukCepat();
+  } catch (e) {
+    console.error("Daftar masuk cepat gagal dimuat:", e);
+  }
   return (
     <main className={s.masuk}>
       <section className={s.vis} aria-label="Tentang SI KSKK">
@@ -61,7 +68,7 @@ export function HalamanMasuk() {
             Akun dibuat dan diaktifkan oleh <b>Admin SI KSKK</b>. Lupa kata sandi? Hubungi Admin untuk reset.
             Menu yang tampil mengikuti peran akun Anda.
           </p>
-          {dev && <MasukCepat />}
+          {masukCepat && <MasukCepat data={masukCepat} />}
           <p className={s.hak}>© 2026 Pemerintah Kabupaten Gorontalo Utara · SI KSKK</p>
         </div>
       </section>

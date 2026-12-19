@@ -163,7 +163,7 @@ percobaan_masuk  id, pengenal, ip, berhasil, waktu    (untuk batas percobaan dan
 ### 3.5 Memudahkan pengujian
 
 - `database/seeds/dev` membuat **satu akun uji untuk setiap peran**, ditambah Kepala Bappeda dengan dua dimensi dan dua peran, dengan kata sandi uji dari `.env`.
-- Hanya saat `NODE_ENV !== "production"`: halaman `/masuk` menampilkan tombol **"Masuk cepat sebagai …"** per akun uji. Tombol ini tidak ikut ke build produksi.
+- Halaman `/masuk` menampilkan kotak **Masuk cepat** (tanpa kata sandi) berisi semua akun aktif dari database: akun Tim per kelompok SK, akun OPD lewat pilihan per OPD. Selalu ada saat `NODE_ENV !== "production"`; di produksi hanya bila `MASUK_CEPAT=aktif`, dengan peringatan merah ([keputusan 0013](keputusan/0013-masuk-cepat-mode-demo.md)). Server ikut menolak bila saklar mati.
 - `tests/helpers` menyediakan `masukSebagai("sekretariat")` untuk tes integrasi dan e2e.
 
 ### 3.6 Tampilan halaman masuk
@@ -174,4 +174,4 @@ Pratinjau statis halaman masuk hanya disimpan lokal (`docs/pratinjau/`, tidak ma
 - **Isi** mengikuti PRD v0.2: nama "SI KSKK", Kebijakan **Strategi** Kecepatan dan Ketepatan, Pemerintah Kabupaten Gorontalo Utara, angka 9 dimensi / skor 100-50-0 / ≥ 85 Sangat Baik, dasar SK.104.V.2026. Kolom **email, NIP, atau username** (email sejak keputusan 0012). Tidak ada pemilih peran di halaman masuk; peran berasal dari akun.
 - **Ponsel**: sisi visual diringkas menjadi merek dan judul saja, supaya formulir langsung terlihat.
 - **Aset** di `public/brand/` sudah dikonversi ke WebP: dari ±6,4 MB menjadi ±400 KB.
-- Kotak **Masuk cepat** hanya dirender saat `NODE_ENV !== "production"`.
+- Kotak **Masuk cepat**: kuning di pengembangan, merah "Mode demo" di produksi bila `MASUK_CEPAT=aktif`.

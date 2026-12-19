@@ -4,6 +4,7 @@ import { KEBIJAKAN } from "@/core/auth/kebijakan";
 import { adalahPeran, peranAwal, type KodePeran, type PenggunaSesi } from "@/core/auth/peran";
 import { cocokSandi, hashSandi, verifikasiTiruan } from "@/core/auth/sandi";
 import { ambilCakupanPeran, buatSesi, cabutSemuaSesi, cabutSesi, gantiPeranAktif, type InfoKlien } from "@/core/auth/sesi";
+import { masukCepatAktif, modeProduksi } from "@/core/config/env";
 import { db } from "@/core/db";
 import * as repo from "./repository";
 import type { InputGantiSandi, InputMasuk } from "./schema";
@@ -74,12 +75,15 @@ export async function masuk(input: InputMasuk, klien: InfoKlien): Promise<HasilM
   return { ok: true, token, wajibGantiSandi: akun.wajib_ganti_sandi };
 }
 
-/** Hanya pengembangan: masuk tanpa kata sandi memakai akun uji. */
+/**
+ * Masuk tanpa kata sandi (keputusan 0013). Selalu aktif di luar produksi; di produksi hanya bila
+ * MASUK_CEPAT=aktif. Diperiksa di sini juga, bukan hanya di tampilan.
+ */
 export async function masukCepat(username: string, klien: InfoKlien): Promise<HasilMasuk> {
-  if (process.env.NODE_ENV === "production") throw new Error("Masuk cepat tidak tersedia di produksi.");
+  if (!masukCepatAktif()) throw new Error("Masuk cepat tidak aktif di server ini.");
   const d = db();
   const akun = await repo.cariUsername(d, username);
-  if (!akun || !akun.aktif) return { ok: false, pesan: "Akun uji belum ada. Jalankan npm run db:seed." };
+  if (!akun || !akun.aktif) return { ok: false, pesan: "Akun tidak ditemukan atau sedang ditangguhkan." };
   const peran = peranAwal(await ambilCakupanPeran(d, akun.id));
   if (!peran) return { ok: false, pesan: PESAN.tanpaPeran };
   const { token } = await d.transaction().execute(async (tx) => {
@@ -88,6 +92,83 @@ export async function masukCepat(username: string, klien: InfoKlien): Promise<Ha
     return s;
   });
   return { ok: true, token, wajibGantiSandi: akun.wajib_ganti_sandi };
+}
+
+export interface AkunMasukCepat {
+  username: string;
+  /** Teks tombol atau pilihan. */
+  label: string;
+  /** Keterangan kecil, mis. cakupan dimensi. */
+  ket: string | null;
+}
+export interface DataMasukCepat {
+  /** true = berjalan di produksi karena MASUK_CEPAT=aktif (tampilkan peringatan). */
+  produksi: boolean;
+  tim: { judul: string; akun: AkunMasukCepat[] }[];
+  opd: { nama: string; akun: AkunMasukCepat[] }[];
+}
+
+/** Urutan kelompok Tim mengikuti Lampiran SK.104.V.2026. Akun rangkap masuk kelompok pertama yang cocok. */
+const KELOMPOK_TIM: { peran: KodePeran; judul: string }[] = [
+  { peran: "pengarah", judul: "Pengarah" },
+  { peran: "ketua", judul: "Ketua Tim" },
+  { peran: "sekretaris", judul: "Sekretaris Tim" },
+  { peran: "sekretariat", judul: "Sekretariat" },
+  { peran: "koordinator", judul: "Koordinator Dimensi" },
+  { peran: "admin", judul: "Admin" },
+];
+
+/** Daftar akun untuk kotak Masuk cepat, atau null bila masuk cepat tidak aktif. */
+export async function dataMasukCepat(): Promise<DataMasukCepat | null> {
+  if (!masukCepatAktif()) return null;
+  const baris = await repo.daftarAkunMasukCepat(db());
+
+  const akun = new Map<string, { username: string; nama: string; peran: Set<KodePeran>; dimensi: number[] }>();
+  for (const b of baris) {
+    const a = akun.get(b.username) ?? { username: b.username, nama: b.nama, peran: new Set<KodePeran>(), dimensi: [] };
+    akun.set(b.username, a);
+    a.peran.add(b.peran);
+    if (b.dimensi_no) a.dimensi.push(b.dimensi_no);
+  }
+
+  const opd = new Map<string, { nama: string; akun: (AkunMasukCepat & { urut: number })[] }>();
+  for (const b of baris) {
+    if (!b.opd_id || (b.peran !== "kepala_opd" && b.peran !== "operator")) continue;
+    const o = opd.get(b.opd_id) ?? { nama: b.opd_nama ?? "OPD", akun: [] };
+    opd.set(b.opd_id, o);
+    const rangkap = [...akun.get(b.username)!.peran].some((p) => p !== "kepala_opd" && p !== "operator");
+    o.akun.push({
+      username: b.username,
+      label: b.peran === "kepala_opd" ? "Kepala OPD" : "Operator OPD",
+      ket: rangkap ? `${b.nama}, juga anggota Tim` : b.nama,
+      urut: b.peran === "kepala_opd" ? 0 : 1,
+    });
+  }
+
+  const tim = KELOMPOK_TIM.map(({ peran, judul }) => ({
+    judul,
+    akun: [...akun.values()]
+      .filter((a) => KELOMPOK_TIM.find((k) => a.peran.has(k.peran))?.peran === peran)
+      // Koordinator menurut dimensi terkecilnya; kelompok lain tetap menurut nama (sort stabil).
+      .sort((a, b) => (a.dimensi.length ? Math.min(...a.dimensi) : 99) - (b.dimensi.length ? Math.min(...b.dimensi) : 99))
+      .map((a) => ({
+        username: a.username,
+        label: a.nama,
+        ket: [
+          a.dimensi.length ? `D${[...new Set(a.dimensi)].sort((x, y) => x - y).join(", D")}` : null,
+          a.peran.has("kepala_opd") ? "Kepala OPD" : null,
+          peran === "sekretaris" && a.peran.has("sekretariat") ? "Sekretariat" : null,
+        ].filter(Boolean).join(" + ") || null,
+      })),
+  })).filter((k) => k.akun.length > 0);
+
+  return {
+    produksi: modeProduksi(),
+    tim,
+    opd: [...opd.values()]
+      .sort((a, b) => a.nama.localeCompare(b.nama, "id"))
+      .map((o) => ({ nama: o.nama, akun: o.akun.sort((x, y) => x.urut - y.urut).map((x) => ({ username: x.username, label: x.label, ket: x.ket })) })),
+  };
 }
 
 export async function keluar(u: Pick<PenggunaSesi, "id" | "sesiId" | "peranAktif">, klien: InfoKlien) {

@@ -9,6 +9,7 @@ import {
   penggunaSaatIni,
   requireUser,
 } from "@/core/auth/saat-ini";
+import { masukCepatAktif } from "@/core/config/env";
 import { galatPerKolom, skemaGantiSandi, skemaMasuk, type StatusForm } from "./schema";
 import * as layanan from "./service";
 
@@ -25,7 +26,7 @@ export async function masukAction(_: StatusForm, form: FormData): Promise<Status
 }
 
 export async function masukCepatAction(form: FormData): Promise<void> {
-  if (process.env.NODE_ENV === "production") throw new Error("Masuk cepat tidak tersedia di produksi.");
+  if (!masukCepatAktif()) throw new Error("Masuk cepat tidak aktif di server ini.");
   const hasil = await layanan.masukCepat(String(form.get("username") ?? ""), await infoKlien());
   if (!hasil.ok) throw new Error(hasil.pesan);
   await pasangCookieSesi(hasil.token);

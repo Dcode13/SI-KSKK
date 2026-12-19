@@ -61,12 +61,24 @@
 .kirim:disabled { opacity: .65; cursor: progress; transform: none; }
 .catatan { max-width: 470px; margin: 22px auto 0; color: #8498af; text-align: center; font-size: 13px; line-height: 1.55; }
 .catatan b { color: #5f7286; }
-.dev { margin-top: 26px; padding: 14px 16px; border: 1px dashed #e8b37e; border-radius: 10px; background: #fff8f0; }
-.dev p { margin: 0 0 10px; color: #9a5b14; font-size: 13px; font-weight: 700; }
-.dev div { display: flex; flex-wrap: wrap; gap: 6px; }
-.dev button { min-height: 36px; padding: 0 12px; border: 1px solid #f1d2ae; border-radius: 8px; background: #fff; color: #7a4a12;
-  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.dev button:hover { background: #fff1e0; }
+/* Masuk cepat (keputusan 0013). Kuning = pengembangan, merah = produksi mode demo. */
+.cepat { margin-top: 26px; padding: 14px 16px 16px; border: 1px dashed #e8b37e; border-radius: 10px; background: #fff8f0; }
+.cepatDemo { border: 1px solid #f3b1b1; background: #fff5f5; }
+.cepatJudul { margin: 0 0 10px; color: #9a5b14; font-size: 13px; font-weight: 700; }
+.cepatDemo .cepatJudul { margin-bottom: 4px; color: #b91c1c; }
+.cepatAwas { margin: 0 0 12px; color: #7f1d1d; font-size: 12.5px; line-height: 1.5; }
+.cepatAwas code { font-size: 12px; font-weight: 700; }
+.cepatGrup + .cepatGrup { margin-top: 10px; }
+.cepatLabel { display: block; margin-bottom: 5px; color: #8a6a45; font-size: 11.5px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.cepatTombol { display: flex; flex-wrap: wrap; gap: 6px; }
+.cepat button { min-height: 36px; padding: 5px 12px; border: 1px solid #f1d2ae; border-radius: 8px; background: #fff; color: #7a4a12;
+  font: inherit; font-size: 13px; font-weight: 700; line-height: 1.25; text-align: left; cursor: pointer; }
+.cepat button:hover { background: #fff1e0; }
+.cepat button small { display: block; color: #a07a52; font-size: 11.5px; font-weight: 600; }
+.cepatPilih { display: flex; gap: 6px; }
+.cepatPilih select { min-width: 0; flex: 1; min-height: 38px; padding: 0 10px; border: 1px solid #f1d2ae; border-radius: 8px; background: #fff;
+  color: #5b3a12; font: inherit; font-size: 13px; }
+.cepatPilih button { flex: none; }
 .hak { margin-top: 34px; color: #95a6b9; text-align: center; font-size: 12px; }
 
 @media (max-width: 1100px) {

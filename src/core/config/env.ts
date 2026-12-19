@@ -32,3 +32,10 @@ export function env(): Env {
 }
 
 export const modeProduksi = () => process.env.NODE_ENV === "production";
+
+/**
+ * Masuk cepat (tanpa kata sandi, keputusan 0013): selalu aktif di luar produksi. Di produksi hanya
+ * bila MASUK_CEPAT=aktif, untuk demo. Dibaca saat dipanggil, jadi satu hasil build bisa dinyalakan
+ * atau dimatikan lewat env lalu server dimulai ulang.
+ */
+export const masukCepatAktif = () => !modeProduksi() || process.env.MASUK_CEPAT === "aktif";
