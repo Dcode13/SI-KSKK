@@ -25,17 +25,21 @@ export const akunDinas = (peran: readonly string[]) => peran.length > 0 && peran
 export const bolehKelolaAkun = (u: Pick<PenggunaSesi, "id" | "peranAktif">, id: string) =>
   u.peranAktif === "admin" && id !== u.id;
 
-type Gagal = { ok: false; pesan: string; kolom?: "username" | "nip" | "opdId" | "dimensi" };
-export type HasilSandi = { ok: true; username: string; nama: string; sandi: string } | Gagal;
+type Gagal = { ok: false; pesan: string; kolom?: "username" | "nip" | "email" | "opdId" | "dimensi" };
+export type HasilSandi = { ok: true; username: string; email: string | null; nama: string; sandi: string } | Gagal;
 export type HasilAkun = { ok: true; pesan: string } | Gagal;
 
-const PESAN_PAKAI = { username: "Username ini sudah dipakai akun lain.", nip: "NIP ini sudah dipakai akun lain." } as const;
+const PESAN_PAKAI = {
+  username: "Username ini sudah dipakai akun lain.",
+  nip: "NIP ini sudah dipakai akun lain.",
+  email: "Email ini sudah dipakai akun lain.",
+} as const;
 
 /** Dua penyimpanan bersamaan bisa lolos pemeriksaan awal; batas UNIQUE database jadi penjaga terakhir. */
 function galatUnik(e: unknown): Gagal {
   const x = e as { code?: string; constraint?: string };
   if (x?.code !== "23505") throw e;
-  const kolom = x.constraint?.includes("nip") ? "nip" : "username";
+  const kolom = x.constraint?.includes("email") ? "email" : x.constraint?.includes("nip") ? "nip" : "username";
   return { ok: false, kolom, pesan: PESAN_PAKAI[kolom] };
 }
 
@@ -66,21 +70,22 @@ export async function buatAkun(u: PenggunaSesi, input: InputAkunBaru, klien: Inf
   if (opdId !== undefined && !(opdId && (await repo.opdAktif(d, opdId)))) return { ok: false, kolom: "opdId", pesan: "Perangkat daerah tidak ditemukan." };
   if (await repo.terpakai(d, "username", input.username)) return { ok: false, kolom: "username", pesan: PESAN_PAKAI.username };
   if (input.nip && (await repo.terpakai(d, "nip", input.nip))) return { ok: false, kolom: "nip", pesan: PESAN_PAKAI.nip };
+  if (input.email && (await repo.terpakai(d, "email", input.email))) return { ok: false, kolom: "email", pesan: PESAN_PAKAI.email };
 
   const sandi = buatSandiSementara();
   const hash = await hashSandi(sandi);
   try {
     await d.transaction().execute(async (tx) => {
-      const id = await repo.tambahAkun(tx, { username: input.username, nama: input.nama, nip: input.nip, jabatan: input.jabatan, hash, peran });
+      const id = await repo.tambahAkun(tx, { username: input.username, nama: input.nama, nip: input.nip, email: input.email, jabatan: input.jabatan, hash, peran });
       await catatAudit(tx, {
         penggunaId: u.id, peran: u.peranAktif, aksi: "pengguna.buat", entitas: "pengguna", entitasId: id, ip: klien.ip,
-        dataBaru: { username: input.username, nama: input.nama, nip: input.nip, jabatan: input.jabatan, peran },
+        dataBaru: { username: input.username, nama: input.nama, nip: input.nip, email: input.email, jabatan: input.jabatan, peran },
       });
     });
   } catch (e) {
     return galatUnik(e);
   }
-  return { ok: true, username: input.username, nama: input.nama, sandi };
+  return { ok: true, username: input.username, email: input.email, nama: input.nama, sandi };
 }
 
 export async function ubahAkun(u: PenggunaSesi, input: InputUbahAkun, klien: InfoKlien): Promise<HasilAkun> {
@@ -91,10 +96,11 @@ export async function ubahAkun(u: PenggunaSesi, input: InputUbahAkun, klien: Inf
       const akun = await ambilAkun(tx, u, id);
       if (!akun) return bukanWewenang(u, id);
       if (baru.nip && (await repo.terpakai(tx, "nip", baru.nip, id))) return { ok: false, kolom: "nip", pesan: PESAN_PAKAI.nip };
+      if (baru.email && (await repo.terpakai(tx, "email", baru.email, id))) return { ok: false, kolom: "email", pesan: PESAN_PAKAI.email };
       await repo.ubahAkun(tx, id, baru);
       await catatAudit(tx, {
         penggunaId: u.id, peran: u.peranAktif, aksi: "pengguna.ubah", entitas: "pengguna", entitasId: id, ip: klien.ip,
-        dataLama: { nama: akun.nama, nip: akun.nip, jabatan: akun.jabatan }, dataBaru: baru,
+        dataLama: { nama: akun.nama, nip: akun.nip, email: akun.email, jabatan: akun.jabatan }, dataBaru: baru,
       });
       return { ok: true, pesan: "Data akun disimpan." };
     });
@@ -131,7 +137,7 @@ export async function resetSandi(u: PenggunaSesi, id: string, klien: InfoKlien):
     await repo.simpanSandiSementara(tx, id, hash);
     await cabutSemuaSesi(tx, id, "reset-sandi");
     await catatAudit(tx, { penggunaId: u.id, peran: u.peranAktif, aksi: "pengguna.reset-sandi", entitas: "pengguna", entitasId: id, ip: klien.ip });
-    return { ok: true, username: akun.username, nama: akun.nama, sandi };
+    return { ok: true, username: akun.username, email: akun.email, nama: akun.nama, sandi };
   });
 }
 
@@ -147,8 +153,8 @@ export async function buatAdminPertama(input: { username: string; nama: string }
   const sandi = buatSandiSementara();
   const hash = await hashSandi(sandi);
   await d.transaction().execute(async (tx) => {
-    const id = await repo.tambahAkun(tx, { username: v.data, nama, nip: null, jabatan: null, hash, peran: [{ peran: "admin", opdId: null, dimensiNo: null }] });
+    const id = await repo.tambahAkun(tx, { username: v.data, nama, nip: null, email: null, jabatan: null, hash, peran: [{ peran: "admin", opdId: null, dimensiNo: null }] });
     await catatAudit(tx, { aksi: "pengguna.admin-pertama", entitas: "pengguna", entitasId: id, dataBaru: { username: v.data, nama } });
   });
-  return { ok: true, username: v.data, nama, sandi };
+  return { ok: true, username: v.data, email: null, nama, sandi };
 }

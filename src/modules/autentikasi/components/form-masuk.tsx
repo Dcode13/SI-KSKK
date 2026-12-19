@@ -18,13 +18,13 @@ export function FormMasuk() {
         </div>
       )}
       <label className={s.kolom}>
-        <span>NIP atau username</span>
+        <span>Email, NIP, atau username</span>
         <input
           name="pengenal"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Contoh: 198705122010011003"
+          placeholder="Contoh: nama@gmail.com"
           defaultValue={status?.nilai?.pengenal}
           aria-invalid={g.pengenal ? true : undefined}
           aria-describedby={g.pengenal ? "galat-pengenal" : undefined}

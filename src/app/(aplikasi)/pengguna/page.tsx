@@ -29,7 +29,10 @@ function BarisAkun({ a, opdId }: { a: AkunTampil; opdId?: string }) {
     <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${a.aktif ? "" : "bg-[#fafbfc]"}`}>
       <span className="min-w-0 flex-1 basis-56">
         <b className={`block text-sm ${a.aktif ? "text-judul" : "text-redup"}`}>{a.nama}</b>
-        <span className="text-[13px] text-redup">{peran.join(", ")} · <span className="font-mono">{a.username}</span></span>
+        <span className="text-[13px] text-redup">
+          {peran.join(", ")} · <span className="font-mono">{a.username}</span>
+          {a.email && <> · <span className="wrap-break-word font-mono">{a.email}</span></>}
+        </span>
       </span>
       <span className="text-[13px] text-redup">{a.masukTerakhir ? `Masuk ${a.masukTerakhir}` : "Belum pernah masuk"}</span>
       <LencanaAkun a={a} />
@@ -121,8 +124,9 @@ export default async function HalamanPengguna({ searchParams }: { searchParams: 
           <h2 className="text-xl font-extrabold text-judul">{dipilih.nama}</h2>
           <p className="mb-4 text-sm text-redup">
             {dipilih.peran.map((p) => [LABEL_PERAN[p.peran], p.dimensiNo, p.opdId && `· ${perOpd.find((o) => o.id === p.opdId)?.nama ?? "–"}`].filter(Boolean).join(" ")).join(", ")} · <span className="font-mono">{dipilih.username}</span>
+            {dipilih.email && <> · <span className="wrap-break-word font-mono">{dipilih.email}</span></>}
           </p>
-          <KelolaAkun akun={{ id: dipilih.id, nama: dipilih.nama, nip: dipilih.nip, jabatan: dipilih.jabatan, aktif: dipilih.aktif }} />
+          <KelolaAkun akun={{ id: dipilih.id, nama: dipilih.nama, nip: dipilih.nip, email: dipilih.email, jabatan: dipilih.jabatan, aktif: dipilih.aktif }} />
         </Popup>
       )}
     </div>

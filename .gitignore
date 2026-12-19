@@ -13,6 +13,8 @@ npm-debug.log*
 *.key
 *.pfx
 *.p12
+# Daftar akun beserta kata sandinya
+login-akun-*.pdf
 
 # Berkas bukti unggahan OPD dan cadangan database
 storage/*

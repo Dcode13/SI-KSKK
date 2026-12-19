@@ -2,7 +2,7 @@ import { z } from "zod";
 import { KEBIJAKAN } from "@/core/auth/kebijakan";
 
 export const skemaMasuk = z.object({
-  pengenal: z.string().trim().min(1, "Isi NIP atau username.").max(60, "NIP atau username terlalu panjang."),
+  pengenal: z.string().trim().min(1, "Isi email, NIP, atau username.").max(60, "Email, NIP, atau username terlalu panjang."),
   sandi: z.string().min(1, "Isi kata sandi.").max(200, "Kata sandi terlalu panjang."),
 });
 export type InputMasuk = z.infer<typeof skemaMasuk>;

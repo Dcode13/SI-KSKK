@@ -3,12 +3,19 @@ import { sql } from "kysely";
 import { KEBIJAKAN } from "@/core/auth/kebijakan";
 import type { DbAtauTx } from "@/core/db";
 
+/** Pengenal berisi "@" = email, 18 angka = NIP, selain itu username. Username tidak boleh memuat "@". */
 export async function cariUntukMasuk(dbx: DbAtauTx, pengenal: string) {
   const p = pengenal.trim();
   return dbx
     .selectFrom("pengguna")
     .select(["id", "username", "hash_sandi", "aktif", "terkunci_sampai", "wajib_ganti_sandi"])
-    .where((eb) => (/^[0-9]{18}$/.test(p) ? eb("nip", "=", p) : eb("username", "=", p.toLowerCase())))
+    .where((eb) =>
+      p.includes("@")
+        ? eb("email", "=", p.toLowerCase())
+        : /^[0-9]{18}$/.test(p)
+          ? eb("nip", "=", p)
+          : eb("username", "=", p.toLowerCase()),
+    )
     .executeTakeFirst();
 }
 
@@ -64,7 +71,7 @@ export async function resetGagal(dbx: DbAtauTx, penggunaId: string) {
 export async function ambilHashSandi(dbx: DbAtauTx, penggunaId: string) {
   return dbx
     .selectFrom("pengguna")
-    .select(["hash_sandi", "username", "nip"])
+    .select(["hash_sandi", "username", "nip", "email"])
     .where("id", "=", penggunaId)
     .executeTakeFirst();
 }

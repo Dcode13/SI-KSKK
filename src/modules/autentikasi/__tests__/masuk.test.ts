@@ -43,6 +43,23 @@ describe("autentikasi (integrasi)", { skip: lewatiTanpaDb }, () => {
     assert.ok(u?.semuaPeran.some((c) => c.peran === "kepala_opd" && c.opdNama?.includes("Perencanaan")));
   });
 
+  test("masuk dengan email (huruf besar tetap cocok); email tak terdaftar ditolak", async () => {
+    await d.updateTable("pengguna").set({ email: "bupati@contoh.go.id" }).where("username", "=", "bupati").execute();
+    const r = await masuk({ pengenal: "Bupati@Contoh.go.id", sandi: SANDI_UJI }, klien);
+    assert.ok(r.ok);
+    assert.equal((await ambilPenggunaDariToken(r.token))?.username, "bupati");
+    const lain = await masuk({ pengenal: "ketua@contoh.go.id", sandi: SANDI_UJI }, klien);
+    assert.deepEqual(lain, { ok: false, pesan: PESAN.gagal });
+  });
+
+  test("email di database wajib huruf kecil, berformat email, dan unik", async () => {
+    const atur = (username: string, email: string) => d.updateTable("pengguna").set({ email }).where("username", "=", username).execute();
+    await assert.rejects(atur("ketua", "Ketua@contoh.go.id"), /pengguna_email_format/);
+    await assert.rejects(atur("ketua", "bukan-email"), /pengguna_email_format/);
+    await atur("ketua", "ketua@contoh.go.id");
+    await assert.rejects(atur("sekretaris", "ketua@contoh.go.id"), /pengguna_email_unik/);
+  });
+
   test("pesan gagal sama untuk akun tidak ada, sandi salah, dan akun nonaktif", async () => {
     const tidakAda = await masuk({ pengenal: "tidak.ada", sandi: "x" }, klien);
     const salah = await masuk({ pengenal: "ketua", sandi: "salah" }, klien);

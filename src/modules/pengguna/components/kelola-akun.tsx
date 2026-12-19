@@ -16,13 +16,14 @@ function Pesan({ s }: { s: StatusForm }) {
 }
 
 /** Kelola satu akun: tangguhkan/aktifkan, reset kata sandi, dan ubah data. */
-export function KelolaAkun({ akun }: { akun: { id: string; nama: string; nip: string | null; jabatan: string | null; aktif: boolean } }) {
+export function KelolaAkun({ akun }: { akun: { id: string; nama: string; nip: string | null; email: string | null; jabatan: string | null; aktif: boolean } }) {
   const [sStatus, kirimStatus, sedangStatus] = useActionState(aturAktifAction, undefined);
   const [sSandi, kirimSandi, sedangSandi] = useActionState(resetSandiAction, undefined);
   const [sUbah, kirimUbah, sedangUbah] = useActionState(ubahAkunAction, undefined);
   const [tegas, setTegas] = useState<"tangguhkan" | "reset" | null>(null);
   const [nama, setNama] = useState(akun.nama);
   const [nip, setNip] = useState(akun.nip ?? "");
+  const [email, setEmail] = useState(akun.email ?? "");
   const [jabatan, setJabatan] = useState(akun.jabatan ?? "");
   const g = sUbah?.galat ?? {};
 
@@ -81,6 +82,7 @@ export function KelolaAkun({ akun }: { akun: { id: string; nama: string; nip: st
           <Kolom name="nip" label="NIP (boleh kosong)" value={nip} onChange={(e) => setNip(e.target.value)} galat={g.nip} inputMode="numeric" autoComplete="off" />
           <Kolom name="jabatan" label="Jabatan (boleh kosong)" value={jabatan} onChange={(e) => setJabatan(e.target.value)} galat={g.jabatan} maxLength={120} autoComplete="off" />
         </div>
+        <Kolom name="email" label="Email (boleh kosong)" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} galat={g.email} bantu="Bila diisi, bisa dipakai untuk masuk. Dikosongkan = masuk dengan username atau NIP saja." maxLength={60} autoCapitalize="none" autoComplete="off" spellCheck={false} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={sedangUbah}>{sedangUbah ? "Menyimpan…" : "Simpan perubahan"}</Button>
           <Pesan s={sUbah} />

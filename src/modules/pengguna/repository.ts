@@ -15,7 +15,7 @@ export const daftarAkun = (d: DbAtauTx) =>
   d
     .selectFrom("pengguna as p")
     .select((eb) => [
-      "p.id", "p.username", "p.nip", "p.nama", "p.jabatan", "p.aktif", "p.wajib_ganti_sandi", "p.terkunci_sampai",
+      "p.id", "p.username", "p.nip", "p.email", "p.nama", "p.jabatan", "p.aktif", "p.wajib_ganti_sandi", "p.terkunci_sampai",
       eb.selectFrom("sesi as s").select((e) => e.fn.max("s.dibuat_pada").as("m")).whereRef("s.pengguna_id", "=", "p.id").as("masuk_terakhir"),
     ])
     .orderBy("p.nama")
@@ -26,9 +26,9 @@ export const daftarPeran = (d: DbAtauTx) =>
 
 /** Akun dikunci (FOR UPDATE) supaya dua perubahan bersamaan tidak saling menimpa. */
 export const kunciAkun = (d: DbAtauTx, id: string) =>
-  d.selectFrom("pengguna").select(["id", "username", "nama", "nip", "jabatan", "aktif"]).where("id", "=", id).forUpdate().executeTakeFirst();
+  d.selectFrom("pengguna").select(["id", "username", "nama", "nip", "email", "jabatan", "aktif"]).where("id", "=", id).forUpdate().executeTakeFirst();
 
-export async function terpakai(d: DbAtauTx, kolom: "username" | "nip", nilai: string, kecuali?: string): Promise<boolean> {
+export async function terpakai(d: DbAtauTx, kolom: "username" | "nip" | "email", nilai: string, kecuali?: string): Promise<boolean> {
   let q = d.selectFrom("pengguna").select("id").where(kolom, "=", nilai);
   if (kecuali) q = q.where("id", "!=", kecuali);
   return Boolean(await q.executeTakeFirst());
@@ -36,18 +36,18 @@ export async function terpakai(d: DbAtauTx, kolom: "username" | "nip", nilai: st
 
 export async function tambahAkun(
   d: DbAtauTx,
-  a: { username: string; nama: string; nip: string | null; jabatan: string | null; hash: string; peran: { peran: KodePeran; opdId: string | null; dimensiNo: number | null }[] },
+  a: { username: string; nama: string; nip: string | null; email: string | null; jabatan: string | null; hash: string; peran: { peran: KodePeran; opdId: string | null; dimensiNo: number | null }[] },
 ): Promise<string> {
   const { id } = await d
     .insertInto("pengguna")
-    .values({ username: a.username, nama: a.nama, nip: a.nip, jabatan: a.jabatan, hash_sandi: a.hash, wajib_ganti_sandi: true })
+    .values({ username: a.username, nama: a.nama, nip: a.nip, email: a.email, jabatan: a.jabatan, hash_sandi: a.hash, wajib_ganti_sandi: true })
     .returning("id")
     .executeTakeFirstOrThrow();
   await d.insertInto("peran_pengguna").values(a.peran.map((p) => ({ pengguna_id: id, peran: p.peran, opd_id: p.opdId, dimensi_no: p.dimensiNo }))).execute();
   return id;
 }
 
-export const ubahAkun = (d: DbAtauTx, id: string, a: { nama: string; nip: string | null; jabatan: string | null }) =>
+export const ubahAkun = (d: DbAtauTx, id: string, a: { nama: string; nip: string | null; email: string | null; jabatan: string | null }) =>
   d.updateTable("pengguna").set(a).where("id", "=", id).execute();
 
 export const aturAktif = (d: DbAtauTx, id: string, aktif: boolean) =>

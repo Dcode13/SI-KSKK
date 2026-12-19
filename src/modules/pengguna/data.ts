@@ -9,6 +9,7 @@ export interface AkunTampil {
   username: string;
   nama: string;
   nip: string | null;
+  email: string | null;
   jabatan: string | null;
   aktif: boolean;
   terkunci: boolean;
@@ -34,7 +35,7 @@ export async function dataPengguna(u: PenggunaSesi) {
   const semua: AkunTampil[] = akun.map((a) => {
     const milik = peran.filter((p) => p.pengguna_id === a.id).map((p) => ({ peran: p.peran, opdId: p.opd_id, dimensiNo: p.dimensi_no }));
     return {
-      id: a.id, username: a.username, nama: a.nama, nip: a.nip, jabatan: a.jabatan, aktif: a.aktif,
+      id: a.id, username: a.username, nama: a.nama, nip: a.nip, email: a.email, jabatan: a.jabatan, aktif: a.aktif,
       terkunci: a.terkunci_sampai !== null && a.terkunci_sampai.getTime() > sekarang,
       belumGantiSandi: a.wajib_ganti_sandi,
       masukTerakhir: a.masuk_terakhir ? formatWaktu(a.masuk_terakhir) : null,

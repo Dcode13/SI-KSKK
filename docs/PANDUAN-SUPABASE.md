@@ -35,7 +35,7 @@ Untuk tim yang memasang aplikasi. Supabase dipakai sebagai **PostgreSQL saja**: 
    npm run admin:buat -- admin "Nama Lengkap"
    ```
 
-   `db:migrate` harus menampilkan 18 berkas. Kata sandi sementara admin hanya tampil sekali. **Jangan** menjalankan `db:seed`: itu membuat akun uji.
+   `db:migrate` harus menampilkan 19 berkas. Kata sandi sementara admin hanya tampil sekali. **Jangan** menjalankan `db:seed`: itu membuat akun uji.
 
 4. **Tutup API Supabase.** Migrasi 0018 sudah menutup semua tabel dari kunci publik. Sebagai lapis kedua, matikan *Data API* di pengaturan proyek; aplikasi tidak memakainya. Periksa *Security Advisor*: yang boleh tersisa hanya catatan "RLS enabled, no policy", karena itu disengaja.
 

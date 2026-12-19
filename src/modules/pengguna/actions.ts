@@ -7,23 +7,24 @@ import { skemaAkunBaru, skemaIdAkun, skemaUbahAkun } from "./schema";
 import * as layanan from "./service";
 
 /** Status formulir yang, bila berhasil, membawa kata sandi sementara untuk ditampilkan sekali. */
-export type StatusSandi = (NonNullable<StatusForm> & { akun?: { username: string; nama: string; sandi: string } }) | undefined;
+export type StatusSandi = (NonNullable<StatusForm> & { akun?: AkunSandi }) | undefined;
+export type AkunSandi = { username: string; email: string | null; nama: string; sandi: string };
 
 const kolom = (f: FormData, nama: string[]) => Object.fromEntries(nama.map((k) => [k, String(f.get(k) ?? "")]));
 
 export async function buatAkunAction(_: StatusSandi, form: FormData): Promise<StatusSandi> {
   const u = await requireRole(layanan.PERAN_KELOLA_AKUN);
-  const v = skemaAkunBaru.safeParse({ ...kolom(form, ["opdId", "peran", "nama", "username", "nip", "jabatan"]), dimensi: form.getAll("dimensi") });
+  const v = skemaAkunBaru.safeParse({ ...kolom(form, ["opdId", "peran", "nama", "username", "nip", "email", "jabatan"]), dimensi: form.getAll("dimensi") });
   if (!v.success) return { galat: galatPerKolom(v.error) };
   const r = await layanan.buatAkun(u, v.data, await infoKlien());
   if (!r.ok) return r.kolom ? { galat: { [r.kolom]: r.pesan } } : { pesan: r.pesan };
   revalidatePath("/pengguna");
-  return { berhasil: true, akun: { username: r.username, nama: r.nama, sandi: r.sandi } };
+  return { berhasil: true, akun: { username: r.username, email: r.email, nama: r.nama, sandi: r.sandi } };
 }
 
 export async function ubahAkunAction(_: StatusForm, form: FormData): Promise<StatusForm> {
   const u = await requireRole(layanan.PERAN_KELOLA_AKUN);
-  const v = skemaUbahAkun.safeParse(kolom(form, ["id", "nama", "nip", "jabatan"]));
+  const v = skemaUbahAkun.safeParse(kolom(form, ["id", "nama", "nip", "email", "jabatan"]));
   if (!v.success) return { galat: galatPerKolom(v.error) };
   const r = await layanan.ubahAkun(u, v.data, await infoKlien());
   if (!r.ok) return r.kolom ? { galat: { [r.kolom]: r.pesan } } : { pesan: r.pesan };
@@ -49,5 +50,5 @@ export async function resetSandiAction(_: StatusSandi, form: FormData): Promise<
   const r = await layanan.resetSandi(u, id.data, await infoKlien());
   if (!r.ok) return { pesan: r.pesan };
   revalidatePath("/pengguna");
-  return { berhasil: true, akun: { username: r.username, nama: r.nama, sandi: r.sandi } };
+  return { berhasil: true, akun: { username: r.username, email: r.email, nama: r.nama, sandi: r.sandi } };
 }

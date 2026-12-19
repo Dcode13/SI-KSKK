@@ -98,13 +98,13 @@ Akibatnya modul bisa dikerjakan, diuji, dan diubah sendiri-sendiri, dan menambah
 
 | Hal | Keputusan | Beda dengan digides |
 |---|---|---|
-| Cara masuk | **NIP (18 digit) atau username** + kata sandi (PRD F1.1) | digides memakai email/telepon |
+| Cara masuk | **Email, NIP (18 digit), atau username** + kata sandi. PRD F1.1 hanya menyebut NIP/username; email ditambahkan 19 Des 2026 ([keputusan 0012](keputusan/0012-masuk-dengan-email.md)) | digides memakai email/telepon |
 | Token sesi | **Token acak 32 byte**, cookie hanya berisi token; di database disimpan **hash SHA-256**-nya | digides menaruh userId dan peran di cookie bertanda tangan HMAC. Di SI KSKK peran dibaca dari database setiap permintaan, sehingga perubahan peran oleh Sekretariat langsung berlaku |
 | Cookie | `httpOnly`, `SameSite=Lax`, `Secure` + awalan `__Host-` di produksi | sama |
 | Hash kata sandi | **Argon2id** (`@node-rs/argon2`, biner siap pakai, tanpa node-gyp) | digides bcrypt. Argon2id adalah anjuran utama OWASP dan sesuai PRD bagian 9 |
 | Batas sesi | Idle **30 menit** (PRD F1.1 logout otomatis), mutlak **12 jam**. Diatur di tabel pengaturan | sama polanya |
 | Cabut sesi | Per sesi atau semua sesi akun (saat akun dinonaktifkan atau kata sandi direset) | sama |
-| Batas percobaan | 5 kali gagal per akun → kunci 15 menit; dibatasi juga per IP. Pesan kesalahan selalu sama ("NIP/username atau kata sandi salah") | sama polanya |
+| Batas percobaan | 5 kali gagal per akun → kunci 15 menit; dibatasi juga per IP. Pesan kesalahan selalu sama ("Email/NIP/username atau kata sandi salah") | sama polanya |
 | CSRF | Server Actions sudah memeriksa Origin. Route Handler yang mengubah data memakai pemeriksaan Origin yang sama | |
 | Lupa kata sandi | **Tahap 1:** Sekretariat mereset → kata sandi sementara → wajib diganti saat masuk. **Tahap 2:** tautan reset lewat email setelah SMTP Diskominfo tersedia | |
 | 2FA | **Ditunda** (PRD F1.4, P2). Tabel dan alur login disiapkan agar 2FA bisa disisipkan sebagai langkah setelah kata sandi benar | |
@@ -154,7 +154,7 @@ percobaan_masuk  id, pengenal, ip, berhasil, waktu    (untuk batas percobaan dan
 
 1. Formulir `/masuk` → Server Action `masuk()` → validasi Zod.
 2. Cek batas percobaan (akun dan IP).
-3. Cari pengguna berdasarkan NIP atau username → verifikasi Argon2id. Jika akun tidak ada, tetap jalankan verifikasi tiruan supaya waktu jawab sama.
+3. Cari pengguna berdasarkan email (bila ada `@`), NIP (18 angka), atau username → verifikasi Argon2id. Jika akun tidak ada, tetap jalankan verifikasi tiruan supaya waktu jawab sama.
 4. Gagal → catat percobaan, naikkan `gagal_masuk`, kunci bila mencapai 5.
 5. Berhasil → buat baris `sesi` + cookie, catat audit, reset `gagal_masuk`.
 6. Jika `wajib_ganti_sandi` → arahkan ke `/akun/ganti-sandi` sebelum menu lain bisa dibuka.
@@ -171,7 +171,7 @@ percobaan_masuk  id, pengenal, ip, berhasil, waktu    (untuk batas percobaan dan
 Pratinjau statis halaman masuk hanya disimpan lokal (`docs/pratinjau/`, tidak masuk Git).
 
 - **Tampilan** mengikuti login KSKK-CC (`login-v3`): sisi kiri foto Kantor Bupati dengan lapisan navy, logo KSKK, foto Bupati dan Wakil Bupati; sisi kanan formulir putih, tombol navy bergradasi.
-- **Isi** mengikuti PRD v0.2: nama "SI KSKK", Kebijakan **Strategi** Kecepatan dan Ketepatan, Pemerintah Kabupaten Gorontalo Utara, angka 9 dimensi / skor 100-50-0 / ≥ 85 Sangat Baik, dasar SK.104.V.2026. Kolom **NIP atau username** (bukan email). Tidak ada pemilih peran di halaman masuk; peran berasal dari akun.
+- **Isi** mengikuti PRD v0.2: nama "SI KSKK", Kebijakan **Strategi** Kecepatan dan Ketepatan, Pemerintah Kabupaten Gorontalo Utara, angka 9 dimensi / skor 100-50-0 / ≥ 85 Sangat Baik, dasar SK.104.V.2026. Kolom **email, NIP, atau username** (email sejak keputusan 0012). Tidak ada pemilih peran di halaman masuk; peran berasal dari akun.
 - **Ponsel**: sisi visual diringkas menjadi merek dan judul saja, supaya formulir langsung terlihat.
 - **Aset** di `public/brand/` sudah dikonversi ke WebP: dari ±6,4 MB menjadi ±400 KB.
 - Kotak **Masuk cepat** hanya dirender saat `NODE_ENV !== "production"`.

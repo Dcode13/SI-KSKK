@@ -40,6 +40,7 @@ export function FormAkunBaru({
   const [username, setUsername] = useState<string | null>(null);
   const [nama, setNama] = useState("");
   const [nip, setNip] = useState("");
+  const [email, setEmail] = useState("");
   const [jabatan, setJabatan] = useState("");
   const dinas = peran === "operator" || peran === "kepala_opd";
   const koordinator = peran === "koordinator";
@@ -113,7 +114,10 @@ export function FormAkunBaru({
         <Kolom name="nip" label="NIP (boleh kosong)" value={nip} onChange={(e) => setNip(e.target.value)} galat={g.nip} bantu="18 angka. Bila diisi, bisa dipakai untuk masuk." inputMode="numeric" autoComplete="off" />
         <Kolom name="jabatan" label="Jabatan (boleh kosong)" value={jabatan} onChange={(e) => setJabatan(e.target.value)} galat={g.jabatan} maxLength={120} autoComplete="off" />
       </div>
-      <Kolom name="username" label="Username untuk masuk" value={username ?? usulan} onChange={(e) => setUsername(e.target.value)} galat={g.username} bantu="Diusulkan otomatis, boleh diubah." maxLength={40} autoCapitalize="none" autoComplete="off" spellCheck={false} required />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Kolom name="email" label="Email (boleh kosong)" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} galat={g.email} bantu="Bila diisi, bisa dipakai untuk masuk." maxLength={60} autoCapitalize="none" autoComplete="off" spellCheck={false} />
+        <Kolom name="username" label="Username untuk masuk" value={username ?? usulan} onChange={(e) => setUsername(e.target.value)} galat={g.username} bantu="Diusulkan otomatis, boleh diubah." maxLength={40} autoCapitalize="none" autoComplete="off" spellCheck={false} required />
+      </div>
       {s?.pesan && <p role="alert" className="text-sm font-semibold text-bahaya">{s.pesan}</p>}
       <Button type="submit" variant="utama" disabled={sedang}>{sedang ? "Membuat akun…" : "Buat akun"}</Button>
       <p className="text-[13px] text-redup">Kata sandi sementara dibuat otomatis dan ditampilkan setelah akun jadi.</p>

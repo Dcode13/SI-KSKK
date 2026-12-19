@@ -24,13 +24,15 @@ test("kata sandi sementara: acak, tanpa karakter yang mudah tertukar", () => {
   for (const x of s) assert.match(x, /^[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}$/);
 });
 
-test("skema: username dirapikan, NIP 18 angka atau kosong, cakupan sesuai peran", () => {
-  const dasar = { opdId: TAK_DIKENAL, peran: "operator", nama: "Operator Uji", username: " Operator.Uji ", nip: "", jabatan: "" };
+test("skema: username dan email dirapikan, NIP 18 angka atau kosong, cakupan sesuai peran", () => {
+  const dasar = { opdId: TAK_DIKENAL, peran: "operator", nama: "Operator Uji", username: " Operator.Uji ", nip: "", email: "", jabatan: "" };
   const v = skemaAkunBaru.parse(dasar);
   assert.equal(v.username, "operator.uji");
   assert.equal(v.nip, null);
+  assert.equal(v.email, null);
+  assert.equal(skemaAkunBaru.parse({ ...dasar, email: " Operator.Uji@Contoh.go.id " }).email, "operator.uji@contoh.go.id");
   assert.equal(skemaAkunBaru.parse({ ...dasar, nip: "19750101 200003 1 001" }).nip, "197501012000031001");
-  for (const salah of [{ nip: "123" }, { username: "ada spasi" }, { username: "197501012000031001" }, { peran: "bukan-peran" }, { opdId: "" }, { peran: "koordinator", dimensi: [] }, { peran: "koordinator", dimensi: ["10"] }, { nama: " " }]) {
+  for (const salah of [{ nip: "123" }, { username: "ada spasi" }, { username: "197501012000031001" }, { peran: "bukan-peran" }, { opdId: "" }, { peran: "koordinator", dimensi: [] }, { peran: "koordinator", dimensi: ["10"] }, { nama: " " }, { email: "bukan-email" }, { email: "a@b" }, { email: "dua@@contoh.go.id" }, { email: `${"a".repeat(50)}@contoh.go.id` }]) {
     assert.equal(skemaAkunBaru.safeParse({ ...dasar, ...salah }).success, false, JSON.stringify(salah));
   }
   assert.deepEqual(skemaAkunBaru.parse({ ...dasar, opdId: "", peran: "koordinator", dimensi: ["2", "6"] }).dimensi, [2, 6]);
@@ -50,7 +52,7 @@ describe("pengguna (integrasi)", { skip: lewatiTanpaDb }, () => {
     return (await ambilPenggunaDariToken(r.token))!;
   }
   const idDari = async (username: string) => (await d.selectFrom("pengguna").select("id").where("username", "=", username).executeTakeFirstOrThrow()).id;
-  const akun = (x: Partial<InputAkunBaru> = {}): InputAkunBaru => ({ opdId: dinkes, dimensi: [], peran: "operator", nama: "Operator Dinkes", username: "operator.dinkes", nip: null, jabatan: null, ...x });
+  const akun = (x: Partial<InputAkunBaru> = {}): InputAkunBaru => ({ opdId: dinkes, dimensi: [], peran: "operator", nama: "Operator Dinkes", username: "operator.dinkes", nip: null, email: null, jabatan: null, ...x });
 
   before(async () => {
     d = await siapkanDbUji();
@@ -112,13 +114,34 @@ describe("pengguna (integrasi)", { skip: lewatiTanpaDb }, () => {
     assert.ok(baru.ok && baru.wajibGantiSandi);
   });
 
-  test("ubah data: tersimpan; NIP milik akun lain ditolak", async () => {
+  test("ubah data: tersimpan; NIP atau email milik akun lain ditolak; email bisa dikosongkan", async () => {
     const id = await idDari("operator.dkp");
-    const baru = { nama: "Operator Baru", nip: "199001012015011001", jabatan: "Analis" };
+    const baru = { nama: "Operator Baru", nip: "199001012015011001", email: "operator.dkp@contoh.go.id", jabatan: "Analis" };
     assert.ok((await ubahAkun(admin, { id, ...baru }, klien)).ok);
-    assert.deepEqual(await d.selectFrom("pengguna").select(["nama", "nip", "jabatan"]).where("id", "=", id).executeTakeFirstOrThrow(), baru);
+    assert.deepEqual(await d.selectFrom("pengguna").select(["nama", "nip", "email", "jabatan"]).where("id", "=", id).executeTakeFirstOrThrow(), baru);
+    assert.ok((await coba("operator.dkp@contoh.go.id")).ok, "email baru langsung bisa dipakai masuk");
     const r = await ubahAkun(admin, { id, ...baru, nip: "197501012000031001" }, klien);
     assert.ok(!r.ok && r.kolom === "nip");
+    await d.updateTable("pengguna").set({ email: "kepala.dkp@contoh.go.id" }).where("username", "=", "kepala.dkp").execute();
+    const e = await ubahAkun(admin, { id, ...baru, email: "kepala.dkp@contoh.go.id" }, klien);
+    assert.ok(!e.ok && e.kolom === "email");
+    assert.ok((await ubahAkun(admin, { id, ...baru, email: null }, klien)).ok);
+    assert.equal((await d.selectFrom("pengguna").select("email").where("id", "=", id).executeTakeFirstOrThrow()).email, null);
+    const audit = await d.selectFrom("log_audit").select(["data_lama", "data_baru"]).where("aksi", "=", "pengguna.ubah").where("entitas_id", "=", id).execute();
+    assert.ok(audit.some((a) => JSON.stringify(a.data_lama).includes("operator.dkp@contoh.go.id")));
+  });
+
+  test("buat akun dengan email: bisa masuk pakai email; email ganda ditolak, juga saat bersamaan", async () => {
+    const r = await buatAkun(admin, akun({ username: "operator.surel", email: "operator.surel@contoh.go.id" }), klien);
+    assert.ok(r.ok && r.email === "operator.surel@contoh.go.id");
+    assert.ok((await coba("Operator.Surel@Contoh.go.id", r.sandi)).ok);
+    const ganda = await buatAkun(admin, akun({ username: "operator.surel2", email: "operator.surel@contoh.go.id" }), klien);
+    assert.ok(!ganda.ok && ganda.kolom === "email");
+    const dua = await Promise.all(["a", "b"].map((x) => buatAkun(admin, akun({ username: `surel.${x}`, email: "bersamaan@contoh.go.id" }), klien)));
+    assert.equal(dua.filter((x) => x.ok).length, 1);
+    assert.ok(dua.some((x) => !x.ok && x.kolom === "email"));
+    const x = await dataPengguna(admin);
+    assert.equal(x.semua.find((a) => a.username === "operator.surel")?.email, "operator.surel@contoh.go.id");
   });
 
   test("Admin: membuat akun Tim, termasuk koordinator rangkap Kepala OPD", async () => {
@@ -182,7 +205,7 @@ describe("pengguna (integrasi)", { skip: lewatiTanpaDb }, () => {
       await assert.rejects(aturAktif(u, u.id, false, klien), AksesDitolak);
       await assert.rejects(resetSandi(u, u.id, klien), AksesDitolak);
       await assert.rejects(resetSandi(u, await idDari("operator.dkp"), klien), AksesDitolak);
-      await assert.rejects(ubahAkun(u, { id: u.id, nama: "Abc", nip: null, jabatan: null }, klien), AksesDitolak);
+      await assert.rejects(ubahAkun(u, { id: u.id, nama: "Abc", nip: null, email: null, jabatan: null }, klien), AksesDitolak);
     }
   });
 

@@ -9,11 +9,11 @@ import * as repo from "./repository";
 import type { InputGantiSandi, InputMasuk } from "./schema";
 
 export const PESAN = {
-  gagal: `NIP/username atau kata sandi salah. Setelah ${KEBIJAKAN.maksGagalAkun} kali salah, akun dikunci ${KEBIJAKAN.kunciMenit} menit.`,
+  gagal: `Email/NIP/username atau kata sandi salah. Setelah ${KEBIJAKAN.maksGagalAkun} kali salah, akun dikunci ${KEBIJAKAN.kunciMenit} menit.`,
   ipDiblokir: `Terlalu banyak percobaan masuk dari perangkat ini. Coba lagi dalam ${KEBIJAKAN.jendelaIpMenit} menit.`,
   tanpaPeran: "Akun Anda belum memiliki peran. Hubungi Admin SI KSKK.",
   sandiLamaSalah: "Kata sandi saat ini salah.",
-  sandiSamaPengenal: "Kata sandi baru tidak boleh sama dengan NIP atau username.",
+  sandiSamaPengenal: "Kata sandi baru tidak boleh sama dengan email, NIP, atau username.",
 } as const;
 
 export type HasilMasuk =
@@ -116,7 +116,7 @@ export async function gantiSandi(u: PenggunaSesi, input: InputGantiSandi, klien:
     return { ok: false, kolom: "sandiLama", pesan: PESAN.sandiLamaSalah };
   }
   const baru = input.sandiBaru.toLowerCase();
-  if (baru === akun.username || (akun.nip && baru === akun.nip)) {
+  if (baru === akun.username || (akun.nip && baru === akun.nip) || (akun.email && baru === akun.email)) {
     return { ok: false, kolom: "sandiBaru", pesan: PESAN.sandiSamaPengenal };
   }
   const hash = await hashSandi(input.sandiBaru);
