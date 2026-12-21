@@ -70,6 +70,16 @@ export async function tutupPeriodeAction(_: StatusForm, form: FormData): Promise
   return jalankan(async (u) => layanan.tutupPeriode(u, t.data, await infoKlien()), `Periode ${t.data} ditutup.`);
 }
 
+export async function ubahTahunPeriodeAction(_: StatusForm, form: FormData): Promise<StatusForm> {
+  const lama = skemaTahun.safeParse(form.get("tahun"));
+  if (!lama.success) return { pesan: "Data tidak dikenal." };
+  const nilai = { tahunBaru: String(form.get("tahunBaru") ?? "") };
+  const baru = skemaTahun.safeParse(form.get("tahunBaru"));
+  if (!baru.success) return { galat: { tahunBaru: baru.error.issues[0]?.message ?? "Tahun tidak sah." }, nilai };
+  const r = await jalankan(async (u) => layanan.ubahTahunPeriode(u, lama.data, baru.data, await infoKlien()), `Periode ${lama.data} dipindah ke ${baru.data}.`);
+  return r?.berhasil ? r : { ...r, nilai };
+}
+
 export async function aturPelaksanaAction(_: StatusForm, form: FormData): Promise<StatusForm> {
   const u = await requireRole(PERAN_KELOLA_MASTER);
   let baris: unknown;

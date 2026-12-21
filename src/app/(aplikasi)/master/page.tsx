@@ -2,7 +2,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { BannerHalaman } from "@/components/kskk/banner-halaman";
 import { formatTanggal } from "@/core/lib/tanggal";
-import { FormPeriode, FormPeristiwa, halamanMaster, hapusPeristiwaAction, LencanaPeriode, mulaiPeriodeAction, TombolAksi, tutupPeriodeAction } from "@/modules/master/ui";
+import { FormPeriode, FormPeristiwa, FormUbahTahun, halamanMaster, hapusPeristiwaAction, LencanaPeriode, mulaiPeriodeAction, TombolAksi, tutupPeriodeAction } from "@/modules/master/ui";
 
 export const metadata: Metadata = { title: "Master & periode" };
 
@@ -12,6 +12,8 @@ export default async function HalamanMaster() {
   const { periode, dimensi, opd, berlaku, peristiwa, tahunBerjalan } = await halamanMaster();
   const tahunIni = new Date().getFullYear();
   const usulan = periode.length ? Math.max(...periode.map((p) => p.tahun)) + 1 : tahunIni;
+  // Usulan tahun untuk "Ubah tahun": tahun kalender sekarang bila belum dipakai periode lain.
+  const usulanPindah = (tahun: number) => (periode.some((p) => p.tahun === tahunIni) ? tahun : tahunIni);
 
   return (
     <div className="space-y-5">
@@ -52,12 +54,15 @@ export default async function HalamanMaster() {
                     {p.katalog_nama ?? <span className="text-redup">Belum diikat. Diikat ke katalog berlaku saat periode dimulai.</span>}
                   </td>
                   <td className="px-3 py-3">
-                    {p.status === "persiapan" && (
-                      <TombolAksi aksi={mulaiPeriodeAction} nama="tahun" nilai={String(p.tahun)} label="Mulai periode" konfirmasi={`Ya, mulai ${p.tahun}`} />
-                    )}
-                    {p.status === "berjalan" && (
-                      <TombolAksi aksi={tutupPeriodeAction} nama="tahun" nilai={String(p.tahun)} label="Tutup periode" konfirmasi={`Ya, tutup ${p.tahun}`} variant="bahaya" />
-                    )}
+                    <div className="flex flex-wrap items-start gap-2">
+                      {p.status === "persiapan" && (
+                        <TombolAksi aksi={mulaiPeriodeAction} nama="tahun" nilai={String(p.tahun)} label="Mulai periode" konfirmasi={`Ya, mulai ${p.tahun}`} />
+                      )}
+                      {p.status === "berjalan" && (
+                        <TombolAksi aksi={tutupPeriodeAction} nama="tahun" nilai={String(p.tahun)} label="Tutup periode" konfirmasi={`Ya, tutup ${p.tahun}`} variant="bahaya" />
+                      )}
+                      {p.status !== "ditutup" && <FormUbahTahun tahun={p.tahun} usulan={usulanPindah(p.tahun)} />}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -66,7 +71,7 @@ export default async function HalamanMaster() {
         </div>
         <div className="mt-5 border-t border-garis pt-4">
           <FormPeriode usulan={usulan} />
-          <p className="mt-2 text-[13px] text-redup">Saat dimulai, periode diikat ke katalog Instrumen yang berlaku dan tidak berubah sampai ditutup. Hanya satu periode yang boleh berjalan.</p>
+          <p className="mt-2 text-[13px] text-redup">Saat dimulai, periode diikat ke katalog Instrumen yang berlaku dan tidak berubah sampai ditutup. Hanya satu periode yang boleh berjalan. Periode yang telanjur dibuat dengan tahun salah bisa dipindah lewat &quot;Ubah tahun&quot; selama belum ditutup.</p>
         </div>
       </section>
 

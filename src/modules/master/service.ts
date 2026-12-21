@@ -132,6 +132,29 @@ export async function tutupPeriode(u: PenggunaSesi, tahun: number, klien: InfoKl
 }
 
 /**
+ * Memindah periode persiapan/berjalan ke tahun lain beserta seluruh datanya (isian, kegiatan khusus,
+ * rincian tahapan, rekomendasi, masalah, arahan), mis. periode yang telanjur dibuat dengan tahun salah.
+ * Batas langkah Instrumen dihitung ulang terhadap tahun baru; tanggal yang diisi pengguna tidak diubah.
+ * Periode yang sudah ditutup adalah arsip dan tidak bisa dipindah.
+ */
+export async function ubahTahunPeriode(u: PenggunaSesi, lama: number, baru: number, klien: InfoKlien): Promise<Hasil> {
+  pastikanBolehKelola(u);
+  if (lama === baru) return { ok: false, pesan: `Periode sudah bertahun ${baru}.` };
+  return db().transaction().execute(async (tx) => {
+    const p = await tx.selectFrom("periode").select("status").where("tahun", "=", lama).forUpdate().executeTakeFirst();
+    if (!p) return { ok: false, pesan: "Periode tidak ditemukan." };
+    if (p.status === "ditutup") return { ok: false, pesan: "Periode yang sudah ditutup tidak bisa diubah tahunnya." };
+    if (await repo.ambilPeriode(tx, baru)) return { ok: false, pesan: `Periode ${baru} sudah ada.` };
+    await repo.pindahTahunPeriode(tx, lama, baru);
+    await catatAudit(tx, {
+      penggunaId: u.id, peran: u.peranAktif, aksi: "master.ubah-tahun-periode", entitas: "periode", entitasId: String(baru), ip: klien.ip,
+      dataLama: { tahun: lama }, dataBaru: { tahun: baru },
+    });
+    return { ok: true };
+  });
+}
+
+/**
  * Menetapkan pelaksana langkah satu dimensi. Versi arsip hanya bisa diubah selama masih dipakai
  * periode yang belum ditutup (lihat bolehAturPelaksana).
  * Hanya baris yang berubah yang disimpan; semuanya dalam satu transaksi dan satu entri audit.

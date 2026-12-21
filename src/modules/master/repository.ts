@@ -169,6 +169,16 @@ export async function ubahPeriode(dbx: DbAtauTx, tahun: number, set: { status?: 
   await dbx.updateTable("periode").set(set).where("tahun", "=", tahun).execute();
 }
 
+/**
+ * Mengganti tahun periode. Data di bawahnya ikut lewat ON UPDATE CASCADE; tanda transaksi
+ * kskk.ubah_tahun membuka kunci data final khusus untuk perubahan tahun ini (migrasi 0020).
+ * Wajib dipanggil di dalam transaksi supaya tanda itu tidak bocor ke query lain.
+ */
+export async function pindahTahunPeriode(dbx: DbAtauTx, lama: number, baru: number) {
+  await sql`SELECT set_config('kskk.ubah_tahun', ${`${lama}:${baru}`}, true)`.execute(dbx);
+  await dbx.updateTable("periode").set({ tahun: baru }).where("tahun", "=", lama).execute();
+}
+
 export function periodeBerjalanDenganKatalog(dbx: DbAtauTx) {
   return dbx
     .selectFrom("periode as p")
