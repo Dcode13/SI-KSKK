@@ -17,6 +17,7 @@
     "db:migrate": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed.ts",
     "admin:buat": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/buat-admin.ts",
+    "form:dkp": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/templat-form-dkp.ts",
     "db:types": "kysely-codegen --env-file .env.local --dialect postgres --out-file src/core/db/types.generated.ts"
   },
   "dependencies": {
